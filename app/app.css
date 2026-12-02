@@ -723,10 +723,20 @@ header p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .pqo .ec.hint{border-color:var(--k0);box-shadow:0 0 0 1px var(--k0)}
 /* 对照通读：音译在上，意思在下 */
 .pread{display:grid;margin:14px 0;font-family:var(--serif)}
-.pread div{display:flex;flex-direction:column;gap:2px;padding:9px 2px;border-bottom:1px dashed var(--line)}
-.pread div:last-child{border-bottom:0}
+.pread>div{display:flex;flex-direction:column;gap:2px;padding:9px 2px;border-bottom:1px dashed var(--line)}
+.pread>div:last-child{border-bottom:0}
 .pread .ppy{font-size:calc(var(--vf,16px)*1.12);letter-spacing:.02em}
 .pread .pzh{font-size:var(--vf,16px);color:var(--k0)}
+
+/* 逐词对照：每个词的音译下面写词义 */
+.pread .pwl{display:flex;flex-direction:row;padding:0;border:0;flex-wrap:wrap;gap:4px 6px;margin-bottom:4px}
+.pw{display:inline-flex;flex-direction:column;align-items:center;padding:3px 7px 4px;border-radius:8px;background:color-mix(in srgb,var(--k0) 7%,transparent)}
+.pw b{font-weight:400;font-size:calc(var(--vf,16px)*1.12);letter-spacing:.02em;line-height:1.35}
+.pw small{font-size:calc(var(--vf,16px)*.78);color:var(--k0);line-height:1.3;white-space:nowrap}
+.pwl+.pzh{font-size:calc(var(--vf,16px)*.9);color:var(--muted)}
+
+.pq mark{background:none;color:var(--k0);border-bottom:2px solid var(--k0);padding:0 1px}
+.pread .pwin{margin-left:.6em;font-size:.8em;color:var(--muted)}
 
 /* 手机上：双击不放大；按钮长按不选中文字、不弹系统菜单（颂词和释义正文仍可长按复制） */
 html{touch-action:manipulation}

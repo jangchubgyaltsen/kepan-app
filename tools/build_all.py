@@ -29,6 +29,20 @@ import pdf2kepan  # noqa: E402
 SRC, DATA = ROOT / "sources", ROOT / "data"
 
 
+
+def load_words(path):
+    """读逐词对照表，检查每行各词的音译连起来等于整句音译。"""
+    out = {}
+    for no, ln in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not ln.strip() or ln.startswith("#"):
+            continue
+        line, ws = ln.split("\t", 1)
+        pairs = [w.split("=", 1) for w in ws.split()]
+        if "".join(p[0] for p in pairs) != line.replace(" ", ""):
+            raise SystemExit(f"{path} 第 {no} 行：各词的音译连起来和整句对不上")
+        out[line] = pairs
+    return out
+
 def dump(path, obj, indent=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(obj, ensure_ascii=False, indent=indent, separators=None if indent else (",", ":"))
@@ -52,9 +66,14 @@ def build(book_dir):
     else:  # 科判只有扫描件时：从讲记 epub 的科判标题和颂词搭科判树
         tree = epub2kepan.convert(str(sorted(book_dir.glob("*.epub"))[0]), bid, str(fixes) if fixes.exists() else None)
     tree["meta"].update(info)
+    words = book_dir / "words.tsv"  # 仪轨音译逐词对照（可选）：每行「整句音译<Tab>音译=词义 …」
+    if words.exists():
+        tree["words"] = load_words(words)
     # 勘误文件里的「note」：讲记和科判不同而保留科判、或其他需要说明的地方，显示在 app 的「关于」里
     tree["notes"] = [fx["note"] for fx in (json.loads(fixes.read_text(encoding="utf-8")) if fixes.exists() else [])
                      if fx.get("note")]
+    if "words" in tree:
+        tree["notes"].append("念诵仪轨的逐词对照（每个音译词下面的词义）是照藏文切词、配义的，由制作者用 AI 完成，用者自行斟酌。")
     dump(DATA / f"{bid}.json", tree, indent=1)
     entry = {"id": bid, "meta": tree["meta"], "stats": tree["stats"], "checks": len(tree["checks"]),
              "corrections": len(tree["corrections"]), "data": f"{bid}.json"}
