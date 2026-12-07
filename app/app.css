@@ -752,3 +752,11 @@ button,[role="button"],label.sdl,.badge,.ttab{-webkit-user-select:none;user-sele
 .schips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;font-family:var(--sans);cursor:pointer}
 .schips button[aria-pressed="true"]{border-color:var(--k0);background:color-mix(in srgb,var(--k0) 12%,var(--panel));color:var(--k0);font-weight:700}
 .sdemo.sfoc .verse{font-size:16px}
+/* 没有颂词、只有讲记解释的科判：整行可点，标题旁小提示「释义」 */
+.row.syo{cursor:pointer}
+.row.syo:active{background:color-mix(in srgb,var(--k0) 5%,transparent)}
+.shyk{display:inline-flex;align-items:center;gap:2px;font-family:var(--serif);font-weight:400;font-size:12px;color:var(--k0);border:1px solid color-mix(in srgb,var(--k0) 35%,transparent);border-radius:99px;padding:0 7px 0 8px;line-height:18px;opacity:.8;white-space:nowrap}
+.shyk i{font-style:normal;font-size:10px;transition:transform .18s}
+.row.syo.shyon .shyk{opacity:1;background:color-mix(in srgb,var(--k0) 10%,transparent)}
+.row.syo.shyon .shyk i{transform:rotate(180deg)}
+.row.syo>.shyin{margin-top:8px}
