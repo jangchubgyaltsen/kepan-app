@@ -316,7 +316,7 @@ function mmEdge(e,P,C){return `<path d="${mmPath(P.x+P.w,P.y+P.h/2,C.x,C.y+C.h/2
 function mmNodeHTML(m){const L=MS.L,n=m.n,R=n===BK.root,on=L.on;
  if(m.vb)return `<button class="nd vb ${on.has(n)?"on":""}" data-id="${n.id}" aria-label="${esc(n.title)} 颂词" style="--lc:var(--k${n.depth});left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">${m.L.map(l=>l?`<span class="ln">${esc(l)}</span>`:'<span class="gp"></span>').join("")}</button>`;
  const cl=MS.col.has(n.id)&&n.c.length;
- return `<button class="nd ${n.c.length?"":"leaf"} ${R?"root":""} ${!R&&ST.ring!=="none"&&!unlocked(n)?"lk":""} ${on.has(n)?"on":""} ${MS.sel===n?"sel":""}" data-id="${n.id}" aria-current="${n===L.cur}" style="--lc:${R?"var(--ink)":`var(--k${n.depth})`};--kt:var(--kt${n.depth});left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">${R?"":ringHTML(n)}${R?"":badge(n)}<span class="t">${esc(R?BK.title:n.title)}</span>${cl?`<span class="cnt">+${n.c.length}</span>`:""}</button>`}
+ return `<button class="nd ${n.c.length?"":"leaf"} ${R?"root":""} ${!R&&ST.ring!=="none"&&glOn()&&!unlocked(n)?"lk":""} ${on.has(n)?"on":""} ${MS.sel===n?"sel":""}" data-id="${n.id}" aria-current="${n===L.cur}" style="--lc:${R?"var(--ink)":`var(--k${n.depth})`};--kt:var(--kt${n.depth});left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">${R?"":ringHTML(n)}${R?"":badge(n)}<span class="t">${esc(R?BK.title:n.title)}</span>${cl?`<span class="cnt">+${n.c.length}</span>`:""}</button>`}
 // 把画布上的节点、连线换成 rect（画布坐标）里的那些；不给 rect 就按现在的视野四周各多半屏。视野还在已画范围里就什么都不做
 function mmCull(mm,force,rect,also){const L=MS.L,c=mm&&mm.querySelector(".mmc");if(!L||!c)return;
  const vw=mm.clientWidth||MS.vw||innerWidth,vh=mm.clientHeight||MS.vh||innerHeight;MS.vw=vw;MS.vh=vh;
@@ -414,7 +414,9 @@ const bfsAll=B=>B.bfs;
 const SR={it:{},hist:{},today:null,daily:null,wk:{id:"",n:0},recent:{},course:{},last:{},lm:{},paceAsked:false,v:1};
 // 学习模式：每部科判单独开关。undefined=还没问过，第一次打开时弹窗问
 function lmFix(){if(!SR.lm)SR.lm={};Object.keys(SR.it||{}).forEach(k=>{const b=k.slice(0,k.indexOf(":"));if(b&&SR.lm[b]===undefined)SR.lm[b]="on"})}
-const lmOn=B=>!!B&&SR.lm[B.id]==="on";let LMASK=null;
+// 首页顶栏的总开关：关掉后整个 App 只做科判/颂词查看，所有学习相关的入口和进度都藏起来；学过的记录不动
+const glOn=()=>SR.study!==false;
+const lmOn=B=>!!B&&glOn()&&SR.lm[B.id]==="on";let LMASK=null;
 function lmAskHTML(){const B=LMASK&&BOOKS[LMASK.key];if(!B)return "";return `<div class="cpov cfov" data-lmx><div class="cfd lmd" role="dialog" aria-label="学习模式"><button class="lmx" data-lmx aria-label="关闭">✕</button><b>要开启《${esc(B.title)}》的学习模式吗？</b><p>开启后，书卡上会出现学习按钮，按你选的节奏安排背诵和复习。不开启就只是阅读。</p><p class="lmn">以后可以在书卡 ⋯ 的「学习节奏」里更改。</p><div class="cfb"><button data-lmset="off">只阅读</button><button class="lmy" data-lmset="on">开启</button></div></div></div>`}
 const DAY=864e5;
 const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
@@ -448,7 +450,7 @@ function todayCount(){let rev=0,nw=0;Object.values(BOOKS).forEach(B=>{const c=bo
 function streakN(){let d=Date.now();if(!(SR.hist[dkey(d)]||{}).n)d-=DAY;let n=0;while((SR.hist[dkey(d)]||{}).n){n++;d-=DAY}return n}
 function markFull(){const T=todayRec();if(!T.n)return;const h=SR.hist[T.date]||(SR.hist[T.date]={n:T.n});h.n=T.n;h.full=!todayCount().tot}
 // ---- 节点圆环：中间层 = 认 + 展，最末层 = 认 + 背，每完成一步亮一段，全亮变金
-function ringHTML(n,cls,anim){if(ST.ring==="none")return "";const s=nstate(n);if(!s.S.length)return cls==="big"?"":`<span class="rnone"></span>`;
+function ringHTML(n,cls,anim){if(ST.ring==="none"||!glOn())return "";const s=nstate(n);if(!s.S.length)return cls==="big"?"":`<span class="rnone"></span>`;
  return ringSVG(ST.ring,s.S.map(k=>!!itm(n,k)),{gold:s.gold,fade:s.fade,lk:!s.unl,anim:anim?s.S.indexOf(anim):-1,cls,title:ringTitle(n,s)},cls==="big"?+ST.fbz:+ST.rsz)}
 const RINGC=new Map();
 function ringSVG(d,on,f,z){const key=d+"|"+on.join()+"|"+f.gold+f.fade+f.lk+f.anim+f.cls+f.title+"|"+z;const hit=RINGC.get(key);if(hit)return hit;const out=ringSVG0(d,on,f,z);if(RINGC.size>4000)RINGC.clear();RINGC.set(key,out);return out}
@@ -842,7 +844,7 @@ function pathHTML(A){if(!A.length)return esc(BK.title);
 function wProg(w){const B=BOOKS[w.id];return B?bookFrac(B):0}
 // 上次读到哪：每部书记一个（阅读页滚动时更新）
 function wLast(w){const B=BOOKS[w.id],r=SR.recent[w.id];if(!B||!r)return null;const n=B.by[r.id];if(!n)return null;const c=B.chOf[n.id];return {txt:(c?c.name:B.title)+" › "+anc(n).slice(-1).map(x=>x.code+" "+x.title).join(""),ago:"",t:r.t||0}}
-function progHTML(f,w){const pc=Math.round(f*100);if(ST.hprog==="none")return "";
+function progHTML(f,w){const pc=Math.round(f*100);if(ST.hprog==="none"||!glOn())return "";
  if(ST.hprog==="ring")return `<span class="hring" style="--f:${pc}" title="点亮 ${pc}%"><b>${pc}</b></span>`;
  if(ST.hprog==="beads"){const n=Math.min(24,(w.chaps.length||4)*3);const on=Math.round(f*n);return `<span class="hbeads">${Array.from({length:n},(_,i)=>`<i class="${i<on?"on":""}"></i>`).join("")}</span>`}
  return `<span class="hbar"><i style="width:${pc}%"></i></span>`}
@@ -877,10 +879,10 @@ function renderHome(){const W=wide();{const ob=dev.querySelector(".app.home .hbo
   const meta=`<span class="hmeta">${esc(w.roles.map(r=>r[0]).join(" · "))}${w.prose?" · 散文":""}</span>`;
   const ab=ST.habout==="icon"?`<button class="hab" data-about="${w.id}" aria-label="关于${esc(w.title)}">ⓘ</button>`:`<button class="hab" data-menu="${w.id}" aria-label="更多">⋯</button>`;
   const ar=ST.hexp==="arrow"?`<button class="hex ${ex?"on":""}" data-exp="${w.id}" aria-label="展开各品">⌄</button>`:"";
-  const lrn=ST.lentry==="book"&&lmOn(BOOKS[w.id])?studyPill(w):"";const ws=wStudy(w);const stale=ST.lentry==="book"&&ST.lhint==="spine"&&ws?"stale"+tempOf(ws.last):"";
+  const lrn=ST.lentry==="book"&&lmOn(BOOKS[w.id])?studyPill(w):"";const ws=wStudy(w);const stale=ST.lentry==="book"&&ST.lhint==="spine"&&lrn&&ws?"stale"+tempOf(ws.last):"";
   const L=ST.hlay;let outer="";const lrnB=L==="row"?`<span class="hrow2">${lastH}${lrn}</span>`:L==="side"||L==="foot"?"":lrn;
   const SP=ST.hsidep,sideIn=lrn&&L==="side"&&SP!=="right"&&SP!=="edge"?sideHTML(ws,w.id).replace(/class="hside/,`class="hside in-${SP}`):"";if(lrn&&L==="side"&&(SP==="right"||SP==="edge"))outer=sideHTML(ws,w.id).replace(/class="hside/,`class="hside at-${SP}`);if(lrn&&L==="foot")outer=`<div class="hfoot">${lrn}</div>`;
-  const menu=MENU===w.id?`<div class="hmenu"><button data-about="${w.id}">关于这部论</button><button data-addshy="${w.id}">${w.shiyi?"换讲记":"加讲记"}</button><button data-pacesh="${w.id}">学习节奏</button>${w.chaps.length?`<button data-exp2="${w.id}">查看各品</button>`:""}<button data-reset="${w.id}" class="mdanger">重置进度</button>${w.builtin?"":`<button data-bdel="${w.id}" class="mdanger">从书架删除</button>`}</div>`:"";
+  const menu=MENU===w.id?`<div class="hmenu"><button data-about="${w.id}">关于这部论</button><button data-addshy="${w.id}">${w.shiyi?"换讲记":"加讲记"}</button>${glOn()?`<button data-pacesh="${w.id}">学习节奏</button>`:""}${w.chaps.length?`<button data-exp2="${w.id}">查看各品</button>`:""}${glOn()?`<button data-reset="${w.id}" class="mdanger">重置进度</button>`:""}${w.builtin?"":`<button data-bdel="${w.id}" class="mdanger">从书架删除</button>`}</div>`:"";
   return `<div class="hw hc-${ST.hcard} hl-${ST.hlay} sp-${ST.hsidep} ea-${ST.eal} ec-${ST.eclr} ed-${ST.edt} ${lrn?"has-l":""} ${w.real?"":"na"} ${stale}" data-w="${w.id}" style="--hgap:${ST.hgap}px;--ew:${ST.ew}px;--efs:${ST.efs}px;--er:${ST.er}px"><div class="hwm" data-wopen="${w.id}" role="button" tabindex="0">
    ${sideIn&&SP==="left"?sideIn:""}${ST.hcard==="spine"&&sideIn&&SP==="under"?`<span class="hspcol"><span class="hsp">${esc(w.title)}</span>${sideIn}</span>`:ST.hcard==="spine"?`<span class="hsp">${esc(w.title)}</span>${sideIn&&SP==="mid"?sideIn:""}`:ST.hcard==="grid"?`<span class="hcov"><b>${esc(w.title)}</b></span>`:""}
    <span class="hwb"><span class="hwt"><b>${esc(ST.hcard==="spine"?w.long||w.full||w.title:w.title)}</b>${cloudHTML(w)}${ST.hcard!=="row"?"":`<small>${esc(w.full!==w.title?w.full:"")}</small>`}</span>${meta}${paceLine(w)}${L==="row"&&lrn?"":lastH}${lrnB}${progHTML(f,w)}</span></div>${outer}${ab}${ar}${menu}
@@ -891,10 +893,10 @@ function renderHome(){const W=wide();{const ob=dev.querySelector(".app.home .hbo
  if(R)body=resultsHTML(R,HQ);
  else if(ST.hsort==="fixed"&&rec.length){body=`<div class="hgroup">最近在读</div><div class="hrecent">${rec.map(o=>`<button class="hrc" data-wopen="${o.w.id}"><b>${esc(o.w.title)}</b><span>${esc(o.l.txt)}</span>${progHTML(wProg(o.w),o.w)}</button>`).join("")}</div><div class="hgroup">全部 ${WORKS.length} 部</div><div class="hlist g-${ST.hcard}">${list.map(card).join("")}</div>`}
  else body=`<div class="hlist g-${ST.hcard}">${list.map(card).join("")}</div>`;
- const TAB=ST.lentry==="tab";
-  if(!R){if(ST.lentry==="top")body=todayHTML()+body;else if(ST.lentry==="book")body=todayHTML("strip")+body;else if(TAB&&ST.htab==="today")body=todayHTML("page")}
+ const TAB=ST.lentry==="tab"&&glOn();
+  if(!R&&glOn()){if(ST.lentry==="top")body=todayHTML()+body;else if(ST.lentry==="book")body=todayHTML("strip")+body;else if(TAB&&ST.htab==="today")body=todayHTML("page")}
  const C0=todayCount();
- dev.innerHTML=`<div class="app home"><div class="appbar"><div class="ttl"><span>科判</span><span class="tbs">${ST.hsearch==="icon"?`<button class="tocbtn" data-sopen aria-label="搜索">⌕</button>`:""}<button class="tocbtn dedb ${(()=>{const T=todayRec();return T.n>0&&!T.dedi?"hot":""})()}" data-dedi>回向</button><button class="tocbtn" data-import aria-label="导入一部论">＋</button><button class="tocbtn" data-settings aria-label="设置">⚙</button></span></div></div>
+ dev.innerHTML=`<div class="app home"><div class="appbar"><div class="ttl"><span>科判</span><span class="tbs"><button class="gsw ${glOn()?"on":""}" data-gsw role="switch" aria-checked="${glOn()}" aria-label="学习模式"><span>学习</span><i></i></button>${ST.hsearch==="icon"?`<button class="tocbtn" data-sopen aria-label="搜索">⌕</button>`:""}<button class="tocbtn dedb ${(()=>{const T=todayRec();return T.n>0&&!T.dedi?"hot":""})()}" data-dedi>回向</button><button class="tocbtn" data-import aria-label="导入一部论">＋</button><button class="tocbtn" data-settings aria-label="设置">⚙</button></span></div></div>
   <div class="hbody2">${(ST.hsearch==="box"||HQ||ST.sOpen)&&!(TAB&&ST.htab==="today")?sbox:""}${body}</div>${TAB?`<div class="htabs"><button data-htab="shelf" aria-pressed="${ST.htab!=="today"}">书架</button><button data-htab="today" aria-pressed="${ST.htab==="today"}">今日${C0.tot?`<em>${C0.tot}</em>`:""}</button></div>`:""}${ABOUT&&WORKS.find(w=>w.id===ABOUT)?aboutHTML(WORKS.find(w=>w.id===ABOUT)):""}${DELC?delHTML():""}${lmAskHTML()}${paceSheetHTML()}${coursePickHTML()}${resetHTML()}<div class="htoast" hidden></div></div>`;
  {const hb=dev.querySelector(".hbody2");if(hb){hb.scrollTop=HTOP;hb.addEventListener("scroll",()=>{HTOP=hb.scrollTop},{passive:true});placeMenu(hb)}
   // 菜单开着时，点别处只关菜单，不打开书
@@ -902,7 +904,7 @@ function renderHome(){const W=wide();{const ob=dev.querySelector(".app.home .hbo
   {const ib=dev.querySelector("[data-import]");if(ib)ib.onclick=()=>{if(!IMP||IMP.step!==3&&IMP.step!==4)impReset();ST.screen="import";MENU=null;render();bindPanel()}}
  {const sb=dev.querySelector("[data-settings]");if(sb)sb.onclick=()=>{ST.screen="settings";MENU=null;render();bindPanel()}}
  const toast=t=>{const el=dev.querySelector(".htoast");el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,1600)};
- const go=(key,at)=>{const B=BOOKS[key];if(!B)return;if(SR.lm[key]===undefined){LMASK={key,at};MENU=null;rer();return}BK=B;const r=SR.recent[key];ST.screen="reader";ST.openAt=at||(r&&r.id)||null;HQ="";ST.sOpen=false;render()};
+ const go=(key,at)=>{const B=BOOKS[key];if(!B)return;if(glOn()&&SR.lm[key]===undefined){LMASK={key,at};MENU=null;rer();return}BK=B;const r=SR.recent[key];ST.screen="reader";ST.openAt=at||(r&&r.id)||null;HQ="";ST.sOpen=false;render()};
  const rer=()=>{const inp=dev.querySelector(".hsearch input");const had=inp&&document.activeElement===inp;const pos=had?inp.selectionStart:0;renderHome();if(had){const i2=dev.querySelector(".hsearch input");i2.focus();i2.setSelectionRange(pos,pos)}};
  dev.querySelectorAll("[data-wopen]").forEach(b=>b.onclick=e=>{if(e.target.closest("[data-about],[data-menu],[data-exp]"))return;go(b.dataset.wopen)});
  dev.querySelectorAll("[data-open]").forEach(b=>b.onclick=e=>{e.stopPropagation();go(b.dataset.open,b.dataset.at)});
@@ -931,6 +933,7 @@ function renderHome(){const W=wide();{const ob=dev.querySelector(".app.home .hbo
  dev.querySelectorAll("[data-delyes]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const id=DELC;DELC=null;await removeBook(id);rer();toast("已从书架删除")});
  dev.querySelectorAll("[data-lmx]").forEach(b=>b.onclick=e=>{if(e.target!==b)return;e.stopPropagation();LMASK=null;rer()});
  dev.querySelectorAll("[data-lmset]").forEach(b=>b.onclick=e=>{e.stopPropagation();const a=LMASK;LMASK=null;if(!a)return;SR.lm[a.key]=b.dataset.lmset;save();go(a.key,a.at)});
+ {const g=dev.querySelector("[data-gsw]");if(g)g.onclick=e=>{e.stopPropagation();SR.study=!glOn();MENU=null;save();rer();toast(glOn()?"学习模式已开启":"学习模式已关闭，只阅读。学过的记录都还在")}}
  dev.querySelectorAll("[data-lmsw]").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.lmsw;SR.lm[k]=SR.lm[k]==="on"?"off":"on";save();rer()});
  dev.querySelectorAll("[data-rsno]").forEach(b=>b.onclick=e=>{if(e.target!==b&&!e.target.closest("button[data-rsno]"))return;e.stopPropagation();RESETC=false;rer()});
  dev.querySelectorAll("[data-rsyes]").forEach(b=>b.onclick=e=>{e.stopPropagation();resetBook(RESETC);RESETC=false;rer();toast("已重置，从第一颂重新开始")});

@@ -752,3 +752,6 @@ button,[role="button"],label.sdl,.badge,.ttab{-webkit-user-select:none;user-sele
 .schips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;font-family:var(--sans);cursor:pointer}
 .schips button[aria-pressed="true"]{border-color:var(--k0);background:color-mix(in srgb,var(--k0) 12%,var(--panel));color:var(--k0);font-weight:700}
 .sdemo.sfoc .verse{font-size:16px}
+/* 首页顶栏：学习模式总开关 */
+.gsw{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 9px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);font-family:var(--sans);font-size:.9rem;cursor:pointer}.gsw.on{color:var(--ink)}
+.gsw i{flex:none;width:34px;height:20px;border-radius:10px;background:color-mix(in srgb,var(--ink) 18%,transparent);position:relative;transition:background .2s}.gsw i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .3);transition:transform .2s}.gsw.on i{background:var(--k0)}.gsw.on i::after{transform:translateX(14px)}
