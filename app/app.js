@@ -1102,10 +1102,15 @@ function showA2hs(force){const k=a2Kind();const old=dev.querySelector(".a2h");if
   if(a==="a2later"){s.n=(s.n||0)+1;s.next=Date.now()+3*864e5;a2Save(s);close()}
   else if(a==="a2off"||a==="a2done"){s.off=true;a2Save(s);close()}
   else if(a==="a2go")a2Go(close)}}
-function showSplash(){const old=dev.querySelector(".splash");if(old)old.remove();const el=document.createElement("button");el.className="splash i-"+ST.ofi;el.setAttribute("aria-label","发心后点击进入");
+// 开屏：hold=true 时动画先停在第一帧（只见灯器），等书目读完、书架画好再由 splashGo 放开。
+// 否则读书、排书架这一两秒把主线程占住，动画的时间照走，画面一恢复就直接跳到灯全亮、字全出（只闪一下）
+function showSplash(hold){const old=dev.querySelector(".splash");if(old)old.remove();const el=document.createElement("button");el.className="splash i-"+ST.ofi+(hold?" hold":"");if(hold)setTimeout(()=>el.classList.remove("hold"),8000);el.setAttribute("aria-label","发心后点击进入");
  const W=dev.clientWidth,H=dev.clientHeight,TH=H*ST.ofh/100+ST.ofz*.9;
  el.innerHTML=`<span class="spc" style="top:${ST.ofy}%"><span class="spt" style="font-size:${ST.oft}px"><span>为了使片等虚空的众生</span><span>都安置于佛果</span><span>发无上殊胜的菩提心</span></span><small>发心后点击</small></span>${offerHTML(W,H)}`;
  dev.appendChild(el);el.onclick=()=>{if(el.classList.contains("out"))return;el.classList.add("out");dev.classList.add("enter");setTimeout(()=>{el.remove();dev.classList.remove("enter");showA2hs()},1350)}}
+// 放开开屏动画：等两帧让书架先画完，再从头播；after 在点灯播完后才跑（释义这类重活不跟动画抢）
+function splashGo(after){const s=dev.querySelector(".splash.hold");if(!s){if(after)setTimeout(after,0);return}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{s.classList.remove("hold");if(after)setTimeout(after,2800)}))}
 function splashLive(){const o=dev.querySelector(".splash");showSplash();const e=dev.querySelector(".splash");e.classList.add("still")}
 function isDarkNow(){const b=BG[ST.bg];return b.c?!!b.dark:matchMedia("(prefers-color-scheme: dark)").matches}
 let SDL={};
@@ -1381,7 +1386,7 @@ function attachShiyi(id,s){const b=BUILTIN[id];if(!b)return;b.shiyi=s;const B=BO
  if(LOADED&&BK&&BK.id===id&&ST.screen==="reader")dev.querySelectorAll("#rw .row").forEach(r=>{if(sy[r.dataset.id]){const v=r.querySelector(".verse");if(v)v.classList.add("tap")}})}
 async function loadImported(){const keys=(await IDB.keys().catch(()=>[]))||[];
  for(const k of keys){if(typeof k!=="string"||!k.startsWith("book:"))continue;try{const b=await idbGet(k);if(!b)continue;const s=b.info.hasShiyi?await idbGet("shiyi:"+b.info.id):null;installBook(b.info,b.tree,s)}catch(e){console.warn("导入的书读取失败",k,e)}}}
-async function boot(){layout();dev.innerHTML=`<div class="app home"><div class="appbar"><div class="ttl"><span>科判</span></div></div></div>`;showSplash();
+async function boot(){layout();dev.innerHTML=`<div class="app home"><div class="appbar"><div class="ttl"><span>科判</span></div></div></div>`;showSplash(true);
  try{const st=await idbGet("state");if(st){Object.assign(SR,st.SR||{});stLoad(st.ST||{})}}catch(e){}
  lmFix();
  let blist=null;try{blist=await loadBuiltin()}catch(e){console.warn(e)}
@@ -1389,7 +1394,7 @@ async function boot(){layout();dev.innerHTML=`<div class="app home"><div class="
  BK=(Object.values(SR.recent).sort((a,b)=>b.t-a.t)[0]&&Object.keys(SR.recent).sort((a,b)=>SR.recent[b].t-SR.recent[a].t).map(id=>BOOKS[id]).find(Boolean))||Object.values(BOOKS)[0]||null;
  LOADED=true;ST.screen="home";render();
  if(!Object.keys(BOOKS).length)toastNow("书目没有读到，请联网后重新打开");
- loadBuiltinShiyi(blist);warmReader(BK);
+ splashGo(()=>loadBuiltinShiyi(blist));warmReader(BK);
  if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(e=>console.warn("离线缓存没有装上",e));
  if(ST.srem&&pushOK()&&Notification.permission==="granted")pushSub().catch(()=>{})}
 boot();

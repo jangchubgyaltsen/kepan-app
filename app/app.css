@@ -553,6 +553,7 @@ header p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .splash .spc,.splash .oft{transition:opacity .6s ease,transform .7s ease}
 .splash.out{pointer-events:none;animation:spbg .75s ease .5s both}
 .splash.out *{animation-play-state:paused!important}
+.splash.hold,.splash.hold *{animation-play-state:paused!important}
 .splash.out .spc{opacity:0;transform:translateY(calc(-50% - 12px))}
 .splash.out .oft{opacity:0;transform:translateY(14px)}
 @keyframes spbg{to{opacity:0}}
