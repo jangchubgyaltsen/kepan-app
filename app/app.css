@@ -752,3 +752,12 @@ button,[role="button"],label.sdl,.badge,.ttab{-webkit-user-select:none;user-sele
 .schips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;font-family:var(--sans);cursor:pointer}
 .schips button[aria-pressed="true"]{border-color:var(--k0);background:color-mix(in srgb,var(--k0) 12%,var(--panel));color:var(--k0);font-weight:700}
 .sdemo.sfoc .verse{font-size:16px}
+
+/* 宽屏中间分隔条：看得见的还是目录栏左边那条细线，手抓的范围往目录栏那边多一点，不挡左栏滚动条 */
+.dsplit{flex:none;order:1;width:0;position:relative;z-index:6;touch-action:none;outline:none}
+.dsplit::before{content:"";position:absolute;top:0;bottom:0;left:-2px;width:10px;cursor:col-resize}
+.dsplit i{position:absolute;top:50%;left:-3px;width:6px;height:44px;margin-top:-22px;border-radius:3px;background:var(--line);box-shadow:0 0 0 1px var(--panel);opacity:.9;pointer-events:none;transition:background .15s,height .15s,margin .15s}
+.dsplit:hover i,.dsplit:focus-visible i,.dsdrag .dsplit i{background:var(--k0);height:56px;margin-top:-28px}
+.dsdrag,.dsdrag *{cursor:col-resize!important;user-select:none!important}
+.dsdrag .dock,.dsdrag .scroll{pointer-events:none}
+.app.mfull .dsplit{display:none}

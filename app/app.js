@@ -1144,7 +1144,7 @@ function renderReader(){
  const rows=BK.seq.map(n=>`<div class="row ${n.stub?"stub":""}" data-id="${n.id}" style="padding-left:${X(n.lvl)+10}px">${rowIn(n)}</div>`).join("");
  const TD=todayCount();const PR=ST.rentry==="btn"&&lmOn(BK)?`<button class="tocbtn lrn" data-learn>练习${TD.tot?`<em>${TD.tot}</em>`:""}</button>`:"";
  dev.innerHTML=`<div class="app fc-${ST.foc} pg-${ST.rprog} ${BK.prose?"prose"+(ST.bo?" bo-on":""):""} ${ST.mfull&&W&&ST.view==="map"?"mfull":""} ${ST.railt} ${ST.rline?"":"no-rline"}"><div class="appbar"><div class="ttl rb"><span class="tl1"><button class="bk" data-home aria-label="返回首页">‹</button><span class="tt" data-home role="button" title="回到书架">${esc(BK.title)}</span><span class="tch" aria-live="polite"></span></span><span class="tbs">${PR}${BK.prose?`<span class="shysw" role="group" aria-label="仪轨显示"><button data-botg aria-pressed="${!!ST.bo}">藏文</button></span>`:`<span class="shysw" role="group" aria-label="释义显示方式">${[["sheet","弹出"],["inline","展开"]].map(([v,t])=>`<button data-shysw="${v}" aria-pressed="${ST.shym===v}">${t}</button>`).join("")}</span>`}<button class="tocbtn" data-aa aria-label="颂词字号">Aa</button></span></div></div>
-  <div class="body">${W?'<div class="dock" id="dock"></div>':""}<div class="scroll" id="rs"><button class="op" id="outer"></button><div class="wrapr" id="rw">${rows}</div></div></div>${ST.rentry==="fab"&&TD.tot&&lmOn(BK)?`<button class="lfab" data-learn>今日 ${TD.tot} ›</button>`:""}</div>`;
+  <div class="body">${W?'<div class="dock" id="dock"></div><div class="dsplit" id="dsplit" role="separator" aria-orientation="vertical" aria-label="拖动调整左右宽度，双击恢复默认" tabindex="0"><i></i></div>':""}<div class="scroll" id="rs"><button class="op" id="outer"></button><div class="wrapr" id="rw">${rows}</div></div></div>${ST.rentry==="fab"&&TD.tot&&lmOn(BK)?`<button class="lfab" data-learn>今日 ${TD.tot} ›</button>`:""}</div>`;
  const app=dev.querySelector(".app"),rs=dev.querySelector("#rs"),rw=dev.querySelector("#rw"),outer=dev.querySelector("#outer"),dock=dev.querySelector("#dock");
  // 路径卡片看得见的高度（占位高度是固定的，路径长时卡片会更高）
  const cardH=()=>{const o=dev.querySelector("#outer"),b=o&&o.querySelector(".pbx");return Math.max(o?o.offsetHeight:0,b?b.offsetHeight+2:0)};
@@ -1240,6 +1240,7 @@ function renderReader(){
  if(ST.pin){const P=ST.pin;ST.pin=null;ST.anchor=null;const t=dev.querySelector(`.row[data-id="${P.id}"] .stz[data-si="${P.si}"]`);if(t)rs.scrollTop+=t.getBoundingClientRect().top-rs.getBoundingClientRect().top-P.top}
  else if(ST.anchor){const n=BK.seq.find(x=>x.id===ST.anchor);ST.anchor=null;if(n){focSet(n.id,null);}if(n)rs.scrollTop=oT(n)-(ST.anchorKeep!=null?ST.anchorKeep-outer.offsetHeight:2);ST.anchorKeep=null}else if(ST.openAt){const n=BK.by[ST.openAt];ST.openAt=null;if(n){const t=geo[n.id]?n:fl(n);focSet(t.id,null);rs.scrollTop=oT(t)-2}}
  upd();if(ST.aaOpen){ST.aaOpen=false;aaOpen()}
+ if(W)bindSplit(app,dev.querySelector("#dsplit"));
  if(W)refreshToc=sw=>{const y=dock.scrollTop;dock.innerHTML=tocHTML(cur);bindToc(dock,jump);if(sw)centerCur(dock);else dock.scrollTop=y};
  else{refreshToc=null;if(ST.tocOpen)open()}
 }
@@ -1253,7 +1254,21 @@ const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise((ok,bad)=>{const r=i
  const tx=(mode,fn)=>open().then(db=>new Promise((ok,bad)=>{const t=db.transaction("kv",mode);const st=t.objectStore("kv");const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>bad(t.error)}));
  return {get:k=>tx("readonly",s=>s.get(k)),set:(k,v)=>tx("readwrite",s=>s.put(v,k)),del:k=>tx("readwrite",s=>s.delete(k)),keys:()=>tx("readonly",s=>s.getAllKeys())}})();
 const idbGet=k=>IDB.get(k).catch(()=>undefined),idbSet=(k,v)=>IDB.set(k,v),idbDel=k=>IDB.del(k).catch(()=>{});
-const STKEEP=["foc","foca","focy","bo","bg","pal","vf","shyf","shyv","shym","ret","srem","remT","npd","pace","qpw","view"];
+// 宽屏中间分隔条：拖动调左右宽度（鼠标、触摸、方向键），双击恢复默认；宽度存百分比，换窗口大小时比例不变
+const DOCKW0=42,DMIN=260,RMIN=320;
+function bindSplit(app,sp){if(!sp)return;const body=sp.parentElement;
+ const clamp=v=>{const W=body.clientWidth;const lo=DMIN/W*100,hi=(W-RMIN)/W*100;return Math.round(Math.min(Math.max(v,lo),Math.max(lo,hi))*10)/10};
+ const set=(v,keep)=>{ST.dockw=clamp(v);dev.style.setProperty("--dockw",ST.dockw+"%");sp.setAttribute("aria-valuenow",Math.round(ST.dockw));if(keep)save()};
+ sp.addEventListener("pointerdown",e=>{if(e.button>0)return;e.preventDefault();sp.setPointerCapture(e.pointerId);app.classList.add("dsdrag");
+  const r=body.getBoundingClientRect(),x0=e.clientX,w0=r.right-x0;
+  const mv=ev=>set((w0+(x0-ev.clientX))/r.width*100);
+  const up=()=>{sp.removeEventListener("pointermove",mv);sp.removeEventListener("pointerup",up);sp.removeEventListener("pointercancel",up);app.classList.remove("dsdrag");set(ST.dockw,true)};
+  sp.addEventListener("pointermove",mv);sp.addEventListener("pointerup",up);sp.addEventListener("pointercancel",up)});
+ sp.addEventListener("dblclick",()=>set(DOCKW0,true));
+ sp.addEventListener("keydown",e=>{const d={ArrowLeft:2,ArrowRight:-2}[e.key];if(d){e.preventDefault();set(ST.dockw+d,true)}else if(e.key==="Enter"||e.key===" "){e.preventDefault();set(DOCKW0,true)}});
+ set(ST.dockw)}
+
+const STKEEP=["foc","foca","focy","bo","bg","pal","vf","shyf","shyv","shym","ret","srem","remT","npd","pace","qpw","view","dockw"];
 function stSaved(){const o={};STKEEP.forEach(k=>o[k]=ST[k]);return o}
 function stLoad(o){STKEEP.forEach(k=>{if(o[k]!==undefined)ST[k]=o[k]})}
 let saveT=0,LOADED=false;
