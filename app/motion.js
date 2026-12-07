@@ -55,7 +55,7 @@ function scan(){const now=new Map();const els=dev.querySelectorAll(SEL);
  now.forEach((v,key)=>{const p=prev.get(key);if(!p){if(same)enter(v.e,v.k)}if(v.g)v.r=v.e.getBoundingClientRect()});
  if(same)prev.forEach((v,key)=>{if(!now.has(key)&&v.g&&!v.e.isConnected)leave(v)});
  prev=now;scr=ST.screen}
-const mo=new MutationObserver(ms=>{if(ms.every(m=>[...m.addedNodes,...m.removedNodes].every(n=>n.nodeType!==1||n.classList.contains("mo-ghost"))))return;scan()});
+const mo=new MutationObserver(ms=>{if(ms.every(m=>m.target.closest&&m.target.closest(".mmc")))return;if(ms.every(m=>[...m.addedNodes,...m.removedNodes].every(n=>n.nodeType!==1||n.classList.contains("mo-ghost"))))return;scan()});
 mo.observe(dev,{childList:true,subtree:true});
 
 // 页面切换：书架 → 阅读 / 设置 / 导入 → 学习，往里走从右边进，往回走从左边进
@@ -78,23 +78,38 @@ function scroll(box,top){if(sc){cancelAnimationFrame(sc.raf);sc=null}if(!on())re
 function land(row){if(!row||!on()||!row.animate)return;row.animate([{backgroundColor:"color-mix(in srgb,var(--k0) 16%,transparent)"},{backgroundColor:"transparent"}],{duration:T()*4,easing:"ease-out"})}
 function fadeOut(el,done){if(!on()||!el.animate){done();return}let ok=false;const fin=()=>{if(!ok){ok=true;done()}};play(el,"inline",true,fin);setTimeout(fin,T()+80)}
 
-// 导图展开 / 收起：节点从原来的位置挪到新位置，新长出来的从父节点里滑出来，收起的缩回父节点，连线随后淡入
-function mapFlip(el,run,pivot){const c0=el.querySelector(".mmc");if(!on()||!c0||!c0.animate){run();return}
- const key=e=>e.dataset.id+(e.classList.contains("vb")?"~v":"");const pos=e=>[parseFloat(e.style.left)||0,parseFloat(e.style.top)||0];
- const old=new Map();c0.querySelectorAll(".nd").forEach(e=>old.set(key(e),{p:pos(e),e}));if(old.size>700){run();return}
- const tx0=MS.tx,ty0=MS.ty,k0=MS.k;run();
- // 点节点之后外面还会挪画布让被点的节点不动，挪完再算偏移
- Promise.resolve().then(()=>{const c=el.querySelector(".mmc");if(c&&c!==c0)go(c)});
- function go(c){const ox=(tx0-MS.tx)/MS.k,oy=(ty0-MS.ty)/MS.k,sk=k0/MS.k;const pv=old.get(pivot)||null;const nn=new Map();c.querySelectorAll(".nd").forEach(e=>nn.set(key(e),e));
-  const pn=nn.get(pivot);const pvNew=pn?pos(pn):null;const t=T()*1.15,ez=EIN();
-  // 只动看得见的节点：大部头的导图有几百上千个节点，全动手机会卡
-  const mw=c.parentNode.getBoundingClientRect(),M=80;const vis=(x,y)=>{const sx=MS.tx+x*MS.k,sy=MS.ty+y*MS.k;return sx>-M-200*MS.k&&sx<mw.width+M&&sy>-M&&sy<mw.height+M};let n=0;
-  nn.forEach((e,k)=>{const [x,y]=pos(e);const o=old.get(k);const ov=o?vis(o.p[0]*sk+ox,o.p[1]*sk+oy):pv&&vis(pv.p[0]*sk+ox,pv.p[1]*sk+oy);if(!vis(x,y)&&!ov||++n>120)return;if(o){const dx=o.p[0]*sk+ox-x,dy=o.p[1]*sk+oy-y;if(Math.abs(dx)+Math.abs(dy)>.5)e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:t,easing:ez})}
-   else if(pv){const dx=pv.p[0]*sk+ox-x,dy=pv.p[1]*sk+oy-y;e.animate([{transform:`translate(${dx}px,${dy}px) scale(.6)`,opacity:0},{transform:"none",opacity:1}],{duration:t,easing:ez})}
-   else e.animate([{opacity:0},{opacity:1}],{duration:t})});
-  if(pvNew)old.forEach((o,k)=>{if(nn.has(k)||!vis(o.p[0]*sk+ox,o.p[1]*sk+oy)||++n>160)return;const g=o.e;g.classList.add("mo-ghost");g.style.left=o.p[0]*sk+ox+"px";g.style.top=o.p[1]*sk+oy+"px";g.style.pointerEvents="none";c.appendChild(g);
-   const dx=pvNew[0]-(o.p[0]*sk+ox),dy=pvNew[1]-(o.p[1]*sk+oy);g.animate([{transform:"none",opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.6)`,opacity:0}],{duration:t*.8,easing:EOUT,fill:"forwards"}).onfinish=()=>g.remove()});
-  const sv=c.querySelector("svg");if(sv&&n)sv.animate([{opacity:.15},{opacity:1}],{duration:t*.9,easing:"ease-out"})}}
+// 导图展开 / 收起：节点从原来的位置挪到新位置，新长出来的从被点的节点里滑出来，收起的缩回去；
+// 连线每一帧跟着两头的节点一起重画，不会先闪一下再跳到新位置
+function mapFlip(el,run,pivot){const c0=el.querySelector(".mmc"),L0=MS.L;if(!on()||!c0||!L0){run();return}
+ const tx0=MS.tx,ty0=MS.ty,k0=MS.k,live0=c0._live||new Map();run();
+ const c=el.querySelector(".mmc"),L1=MS.L;if(!c||c===c0||L1===L0||!c.animate)return;const mm=c.parentNode;
+ const sk=k0/MS.k,cv=(x,y)=>({x:(tx0+x*k0-MS.tx)/MS.k,y:(ty0+y*k0-MS.ty)/MS.k});
+ const vw=MS.vw||mm.clientWidth,vh=MS.vh||mm.clientHeight,M=60;const inView=(x,y,w,h)=>{const sx=MS.tx+x*MS.k,sy=MS.ty+y*MS.k;return sx+w*MS.k>-M&&sx<vw+M&&sy+h*MS.k>-M&&sy<vh+M};
+ const pv0=L0.by.get(pivot),pv1=L1.by.get(pivot);const pvFrom=pv0?cv(pv0.x,pv0.y):null;
+ // 每个新节点从哪里来；原来就在屏幕上的，就算新位置在屏幕外也要画出来，让它滑出去
+ const from=new Map(),also=new Set();
+ L1.nodes.forEach(m=>{const o=L0.by.get(m.key);const f=o?cv(o.x,o.y):pvFrom?{x:pvFrom.x,y:pvFrom.y,fresh:true}:null;if(!f)return;
+  if(Math.abs(f.x-m.x)+Math.abs(f.y-m.y)<.5&&!f.fresh)return;if(inView(m.x,m.y,m.w,m.h)||inView(f.x,f.y,m.w,m.h)){from.set(m.key,f);also.add(m.key)}});
+ // 收起的：旧节点留一个影子，缩回被点的节点
+ const ghosts=[];if(pv1)L0.nodes.forEach(o=>{if(L1.by.has(o.key))return;const e=live0.get(o.key);if(!e)return;const f=cv(o.x,o.y);if(!inView(f.x,f.y,o.w,o.h))return;
+  e.classList.add("mo-ghost");e.style.left=f.x+"px";e.style.top=f.y+"px";e.style.pointerEvents="none";e.style.transformOrigin="0 50%";ghosts.push({o,e,f})});
+ if(from.size+ghosts.length>260){ghosts.length=0;return}
+ c._flip=1;mmCull(mm,true,null,also);ghosts.forEach(g=>c.appendChild(g.e));
+ const live=c._live,sv=c.querySelector("svg"),t=Math.round(T()*.9),t0=performance.now(),ez=p=>1-Math.pow(1-p,3);
+ const at=(m,e)=>{const f=from.get(m.key);if(!f)return m;const q=1-e;return {x:m.x+(f.x-m.x)*q,y:m.y+(f.y-m.y)*q,w:m.w,h:m.h}};
+ const gat=(g,e)=>({x:g.f.x+(pv1.x-g.f.x)*e,y:g.f.y+(pv1.y-g.f.y)*e,w:g.o.w*sk,h:g.o.h*sk});
+ const edges=L1.edges.filter(d=>live.has(d.p)||live.has(d.c)),gE=[];
+ if(ghosts.length){const gk=new Map(ghosts.map(g=>[g.o.key,g]));L0.edges.forEach(d=>{const g=gk.get(d.c);if(g)gE.push({d,g,par:gk.get(d.p)||null})})}
+ const frame=now=>{if(!c.isConnected){c._flip=0;ghosts.forEach(g=>g.e.remove());return}
+  const p=Math.min(1,(now-t0)/t),e=ez(p),q=1-e;
+  from.forEach((f,key)=>{const n=live.get(key);if(!n)return;const m=L1.by.get(key);const dx=(f.x-m.x)*q,dy=(f.y-m.y)*q;
+   n.style.transform=p<1?`translate(${dx}px,${dy}px)${f.fresh?` scale(${.6+.4*e})`:""}`:"";if(f.fresh)n.style.opacity=p<1?e:""});
+  ghosts.forEach(g=>{const P=gat(g,e);g.e.style.transform=`translate(${P.x-g.f.x}px,${P.y-g.f.y}px) scale(${1-.4*e})`;g.e.style.opacity=q});
+  let ps="";edges.forEach(d=>{const P=at(L1.by.get(d.p),e),C=at(L1.by.get(d.c),e);const f=from.get(d.c);ps+=f&&f.fresh&&p<1?`<g opacity="${e.toFixed(3)}">${mmEdge(d,P,C)}</g>`:mmEdge(d,P,C)});
+  if(p<1)gE.forEach(({d,g,par})=>{const pm=L1.by.get(d.p);const P=par?gat(par,e):pm?at(pm,e):null;if(!P)return;ps+=`<g opacity="${q.toFixed(3)}">${mmEdge(d,P,gat(g,e))}</g>`});
+  if(sv)sv.innerHTML=ps;
+  if(p<1)requestAnimationFrame(frame);else{c._flip=0;ghosts.forEach(g=>g.e.remove());if(sv)sv._ps=null;mmCull(mm,true)}};
+ frame(t0)}
 
 // ===== 设置里的「动画」一栏 =====
 const _rs=renderSettings;

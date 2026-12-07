@@ -296,67 +296,100 @@ function mmLayout(){const f=ST.mfs/13,H=Math.round(ST.mfs*2.3),GY=+ST.mgy,GX=+ST
   const vs=vOf(n);if(vs){const ks=kids.map(k=>lay(k,x+ww+GX));const b=vb(vs);b.x=x+ww+GX;b.y=y0;y0+=b.h+GY;nodes.push(b);ks.push(b);me.kids=ks;me.y=(ks[0].y+ks[0].h/2+ks[ks.length-1].y+ks[ks.length-1].h/2)/2-h/2;return me}
   if(!kids.length){me.y=y0;y0+=h+GY}else{const ks=kids.map(k=>lay(k,x+ww+GX));me.kids=ks;me.y=(ks[0].y+ks[0].h/2+ks[ks.length-1].y+ks[ks.length-1].h/2)/2-h/2}
   return me})(R,0);return nodes}
+// 导图只画看得见的那一块（四周再多画半屏），拖动、缩放、定位时随时补上、拿掉。
+// 大部头全部展开有一千多个节点、每个节点带一盏酥油灯，全画出来手机要卡半秒以上，拖动也掉帧。
 function mapHTML(cur){if(MS.bk!==BK)mmReset(cur);const nodes=mmLayout();const on=new Set(cur?[...anc(cur),cur]:[]);
- const W=Math.max(...nodes.map(m=>m.x+m.w))+20,H=Math.max(...nodes.map(m=>m.y+m.h))+20;let paths="";
+ const W=Math.max(...nodes.map(m=>m.x+m.w))+20,H=Math.max(...nodes.map(m=>m.y+m.h))+20;const by=new Map(),edges=[];
+ nodes.forEach(m=>{m.key=m.n.id+(m.vb?"~v":"");by.set(m.key,m)});
  nodes.forEach(m=>(m.kids||[]).forEach(k=>{
-  const x1=m.x+m.w,y1=m.y+m.h/2,x2=k.x,y2=k.y+k.h/2,mx=(x1+x2)/2;const o=on.has(k.n);
+  const x1=m.x+m.w,y1=m.y+m.h/2,x2=k.x,y2=k.y+k.h/2;const o=on.has(k.n);
   const col=ST.mlc==="gray"?"var(--muted)":ST.mlc==="parent"&&m.n!==BK.root?`var(--k${m.n.depth})`:`var(--k${k.n.depth})`;const lw=+ST.mlw;
-  const g=Math.min(14,(x2-x1)/2);const d=ST.mln==="elbow"?`M${x1} ${y1}H${mx}V${y2}H${x2}`:ST.mln==="straight"?`M${x1} ${y1}L${x2} ${y2}`:ST.mln==="brace"?`M${x1} ${y1}H${x1+g}${y2===y1?"":`V${y2+(y2>y1?-6:6)}Q${x1+g} ${y2} ${x1+g+6} ${y2}`}H${x2}`:`M${x1} ${y1}C${mx} ${y1},${mx} ${y2},${x2} ${y2}`;
-  paths+=`<path d="${d}" stroke="${col}" stroke-width="${o?lw+1:lw}" fill="none" opacity="${o?1:.7}" stroke-linejoin="round" stroke-linecap="round"/>`}));
- const nd=nodes.map(m=>{const n=m.n,R=n===BK.root,cl=MS.col.has(n.id)&&n.c.length;
-  if(m.vb)return `<button class="nd vb ${on.has(n)?"on":""}" data-id="${n.id}" aria-label="${esc(n.title)} 颂词" style="--lc:var(--k${n.depth});left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">${m.L.map(l=>l?`<span class="ln">${esc(l)}</span>`:'<span class="gp"></span>').join("")}</button>`;
-  return `<button class="nd ${n.c.length?"":"leaf"} ${R?"root":""} ${!R&&ST.ring!=="none"&&glOn()&&!unlocked(n)?"lk":""} ${on.has(n)?"on":""} ${MS.sel===n?"sel":""}" data-id="${n.id}" aria-current="${n===cur}" style="--lc:${R?"var(--ink)":`var(--k${n.depth})`};--kt:var(--kt${n.depth});left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">${R?"":ringHTML(n)}${R?"":badge(n)}<span class="t">${esc(R?BK.title:n.title)}</span>${cl?`<span class="cnt">+${n.c.length}</span>`:""}</button>`}).join("");
+  edges.push({p:m.key,c:k.key,x0:x1,x1:x2,y0:Math.min(y1,y2),y1:Math.max(y1,y2),a:`stroke="${col}" stroke-width="${o?lw+1:lw}" fill="none" opacity="${o?1:.7}" stroke-linejoin="round" stroke-linecap="round"`})}));
+ MS.L={nodes,by,edges,on,cur,W,H};
  const sel=MS.sel&&MS.sel!==BK.root?MS.sel:null;
- return `<div class="mmw n-${ST.mnd} l-${ST.mleaf} bg-${ST.mbg}" style="--mfs:${ST.mfs}px"><div class="mmc" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true">${paths}</svg>${nd}</div>
+ return `<div class="mmw n-${ST.mnd} l-${ST.mleaf} bg-${ST.mbg}" style="--mfs:${ST.mfs}px"><div class="mmc" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" aria-hidden="true"></svg></div>
   <div class="mmtools"><button data-z="1.25" aria-label="放大">＋</button><button data-z="0.8" aria-label="缩小">－</button><button data-fit aria-label="看全图">⤢</button><button data-here aria-label="回到当前位置">◎</button>${(()=>{const any=BK.all.some(n=>n.c.length&&n!==BK.root&&MS.col.has(n.id));return `<button data-xall="${any?"open":"close"}" aria-label="${any?"全部展开":"收回到当前位置"}" title="${any?"全部展开":"收回到当前位置"}">${any?"⊞":"⊟"}</button>`})()}${wide()?`<button data-full aria-label="${ST.mfull?"退出全屏":"全屏导图"}" title="${ST.mfull?"退出全屏":"全屏导图"}">${ST.mfull?"⤡":"⛶"}</button>`:""}</div>
   ${sel?`<button class="mmgo" data-go="${sel.id}">跳到 ${esc(sel.code+" "+sel.title)} →</button>`:""}</div>`}
-function mmBind(el,fn){const mm=el.querySelector(".mmw");if(!mm)return;const c=mm.querySelector(".mmc");const ap=()=>{c.style.transform=`translate(${MS.tx}px,${MS.ty}px) scale(${MS.k})`};
- const nodeEl=n=>{let x=n;while(x&&!c.querySelector(`.nd[data-id="${x.id}"]`))x=x.p;return x?c.querySelector(`.nd[data-id="${x.id}"]`):null};
+// 一条连线：从父节点右边中点到子节点左边中点
+function mmPath(x1,y1,x2,y2){const mx=(x1+x2)/2,g=Math.min(14,(x2-x1)/2);return ST.mln==="elbow"?`M${x1} ${y1}H${mx}V${y2}H${x2}`:ST.mln==="straight"?`M${x1} ${y1}L${x2} ${y2}`:ST.mln==="brace"?`M${x1} ${y1}H${x1+g}${Math.abs(y2-y1)<.5?"":`V${y2+(y2>y1?-6:6)}Q${x1+g} ${y2} ${x1+g+6} ${y2}`}H${x2}`:`M${x1} ${y1}C${mx} ${y1},${mx} ${y2},${x2} ${y2}`}
+function mmEdge(e,P,C){return `<path d="${mmPath(P.x+P.w,P.y+P.h/2,C.x,C.y+C.h/2)}" ${e.a}/>`}
+function mmNodeHTML(m){const L=MS.L,n=m.n,R=n===BK.root,on=L.on;
+ if(m.vb)return `<button class="nd vb ${on.has(n)?"on":""}" data-id="${n.id}" aria-label="${esc(n.title)} 颂词" style="--lc:var(--k${n.depth});left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">${m.L.map(l=>l?`<span class="ln">${esc(l)}</span>`:'<span class="gp"></span>').join("")}</button>`;
+ const cl=MS.col.has(n.id)&&n.c.length;
+ return `<button class="nd ${n.c.length?"":"leaf"} ${R?"root":""} ${!R&&ST.ring!=="none"&&glOn()&&!unlocked(n)?"lk":""} ${on.has(n)?"on":""} ${MS.sel===n?"sel":""}" data-id="${n.id}" aria-current="${n===L.cur}" style="--lc:${R?"var(--ink)":`var(--k${n.depth})`};--kt:var(--kt${n.depth});left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px">${R?"":ringHTML(n)}${R?"":badge(n)}<span class="t">${esc(R?BK.title:n.title)}</span>${cl?`<span class="cnt">+${n.c.length}</span>`:""}</button>`}
+// 把画布上的节点、连线换成 rect（画布坐标）里的那些；不给 rect 就按现在的视野四周各多半屏。视野还在已画范围里就什么都不做
+function mmCull(mm,force,rect,also){const L=MS.L,c=mm&&mm.querySelector(".mmc");if(!L||!c)return;
+ const vw=mm.clientWidth||MS.vw||innerWidth,vh=mm.clientHeight||MS.vh||innerHeight;MS.vw=vw;MS.vh=vh;
+ const k=MS.k,x0=-MS.tx/k,y0=-MS.ty/k,w=vw/k,h=vh/k,D=c._rr;
+ if(!force&&!rect&&D&&x0>=D[0]&&y0>=D[1]&&x0+w<=D[2]&&y0+h<=D[3])return;
+ let r=[x0-w*.5,y0-h*.5,x0+w*1.5,y0+h*1.5];if(rect)r=[Math.min(r[0],rect[0]),Math.min(r[1],rect[1]),Math.max(r[2],rect[2]),Math.max(r[3],rect[3])];c._rr=r;
+ const live=c._live||(c._live=new Map()),keep=new Set();let add="";const ak=[];
+ for(const m of L.nodes){if((m.x>r[2]||m.x+m.w<r[0]||m.y>r[3]||m.y+m.h<r[1])&&!(also&&also.has(m.key)))continue;keep.add(m.key);if(!live.has(m.key)){add+=m.html||(m.html=mmNodeHTML(m));ak.push(m.key)}}
+ live.forEach((e,key)=>{if(!keep.has(key)){e.remove();live.delete(key)}});
+ if(add){const t=document.createElement("template");t.innerHTML=add;[...t.content.children].forEach((e,i)=>live.set(ak[i],e));c.append(t.content)}
+ let ps="";for(const e of L.edges)if(!(e.x0>r[2]||e.x1<r[0]||e.y0>r[3]||e.y1<r[1]))ps+=e.s||(e.s=mmEdge(e,L.by.get(e.p),L.by.get(e.c)));const sv=c.querySelector("svg");if(sv&&!c._flip&&sv._ps!==ps){sv.innerHTML=ps;sv._ps=ps}}
+// 拖动、缩放、定位时把画布单独放一层，挪起来不用重画；停下来再拿掉这一层，字才清楚
+function mmMoving(c){c.classList.add("mv");clearTimeout(c._mv);c._mv=setTimeout(()=>c.classList.remove("mv"),220)}
+// 平滑挪到 (tx,ty,k)：先快后慢；途中随时补画进入视野的节点；手一碰导图就停
+function mmTween(mm,tx,ty,k,dur,done){const c=mm.querySelector(".mmc");if(mm._tw)cancelAnimationFrame(mm._tw);mm._tw=0;
+ const set=()=>{c.style.transform=`translate(${MS.tx}px,${MS.ty}px) scale(${MS.k})`;mmCull(mm)};
+ const on=window.MO?MO.on():true;if(!on||!dur||!c){MS.tx=tx;MS.ty=ty;MS.k=k;set();done&&done();return}
+ const a={tx:MS.tx,ty:MS.ty,k:MS.k},t0=performance.now(),ez=p=>1-Math.pow(1-p,3);
+ // 远跳的话，起点和终点之间整段都先画好，免得半路露出空白
+ const vw=MS.vw||mm.clientWidth,vh=MS.vh||mm.clientHeight,span=Math.hypot(tx-a.tx,ty-a.ty);
+ if(span<Math.max(vw,vh)*2.5){const R0=[-a.tx/a.k,-a.ty/a.k,(vw-a.tx)/a.k,(vh-a.ty)/a.k],R1=[-tx/k,-ty/k,(vw-tx)/k,(vh-ty)/k];mmCull(mm,true,[Math.min(R0[0],R1[0]),Math.min(R0[1],R1[1]),Math.max(R0[2],R1[2]),Math.max(R0[3],R1[3])])}
+ const step=t=>{const p=Math.min(1,(t-t0)/dur),e=ez(p);MS.k=a.k+(k-a.k)*e;MS.tx=a.tx+(tx-a.tx)*e;MS.ty=a.ty+(ty-a.ty)*e;mmMoving(c);set();
+  if(p<1)mm._tw=requestAnimationFrame(step);else{mm._tw=0;done&&done()}};mm._tw=requestAnimationFrame(step)}
+function mmFocus(mm,m){const c=mm.querySelector(".mmc"),e=c&&c._live&&c._live.get(m.key);if(!e)return;c.querySelectorAll(".nd.focus").forEach(z=>z.classList.remove("focus"));e.classList.add("focus");setTimeout(()=>e.classList.remove("focus"),1200)}
+function mmBind(el,fn){let mm=el.querySelector(".mmw");if(!mm)return;el=mm.parentNode;/* 重画只换导图所在的那一格，手机目录顶上的「目录/导图/关闭」不能被冲掉 */const c=mm.querySelector(".mmc");
+ const ap=()=>{c.style.transform=`translate(${MS.tx}px,${MS.ty}px) scale(${MS.k})`;mmCull(mm)};
+ const stop=()=>{if(mm._tw){cancelAnimationFrame(mm._tw);mm._tw=0}};
+ const at=n=>{let x=n,m=null;while(x&&!(m=MS.L.by.get(x.id)))x=x.p;return m};
  const here=()=>here2(mm);
- const fit=()=>{const r=mm.getBoundingClientRect(),W=c.offsetWidth,H=c.offsetHeight;MS.k=Math.min(1.1,Math.max(.2,Math.min((r.width-24)/W,(r.height-24)/H)));MS.tx=12;MS.ty=Math.max(12,(r.height-H*MS.k)/2);ap()};
+ const fit=()=>{const W=c.offsetWidth,H=c.offsetHeight,vw=mm.clientWidth,vh=mm.clientHeight;const k=Math.min(1.1,Math.max(.2,Math.min((vw-24)/W,(vh-24)/H)));mmTween(mm,12,Math.max(12,(vh-H*k)/2),k,window.MO?260:0)};
  if(!MS.init){MS.init=true;MS.k=mm.getBoundingClientRect().width<500?.85:1;MS.pend=true}
+ // 点节点展开/收起之后，让被点的那一个留在原地不动
+ if(MS.keep){const m=MS.L.by.get(MS.keep.id);if(m){MS.tx=MS.keep.sx-m.x*MS.k;MS.ty=MS.keep.sy-m.y*MS.k}MS.keep=null}
+ c.style.transform=`translate(${MS.tx}px,${MS.ty}px) scale(${MS.k})`;mmCull(mm,true);
+ if(!MS.ro)MS.ro=new ResizeObserver(es=>es.forEach(e=>{if(e.target.isConnected)mmCull(e.target,true)}));MS.ro.disconnect();MS.ro.observe(mm);
  // 同一帧里导图可能被重画几次，只对还在页面上的那一张定位
  if(MS.pend)requestAnimationFrame(()=>{if(!MS.pend||!mm.isConnected)return;const t=MS.aim,an=MS.anim;MS.pend=false;MS.aim=null;MS.anim=false;if(t)nudge(mm,t,an);else here2(mm,true)});
- ap();
- const zoomAt=(f,cx,cy)=>{const nk=Math.min(2.5,Math.max(.2,MS.k*f));MS.tx=cx-(cx-MS.tx)*nk/MS.k;MS.ty=cy-(cy-MS.ty)*nk/MS.k;MS.k=nk;ap()};
+ const zoomAt=(f,cx,cy)=>{stop();const nk=Math.min(2.5,Math.max(.2,MS.k*f));MS.tx=cx-(cx-MS.tx)*nk/MS.k;MS.ty=cy-(cy-MS.ty)*nk/MS.k;MS.k=nk;mmMoving(c);ap()};
  const pts=new Map();let last=null,pinch=null;
- mm.onpointerdown=e=>{if(e.target.closest(".mmtools,.mmgo"))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});MS.moved=0;last={x:e.clientX,y:e.clientY};mm.classList.add("dragging");
+ mm.onpointerdown=e=>{if(e.target.closest(".mmtools,.mmgo"))return;stop();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});MS.moved=0;last={x:e.clientX,y:e.clientY};mm.classList.add("dragging");
   if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:MS.k}}};
  mm.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const r=mm.getBoundingClientRect();const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt((pinch.k*d/pinch.d)/MS.k,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);MS.moved=99;return}
-  const dx=e.clientX-last.x,dy=e.clientY-last.y;MS.moved+=Math.abs(dx)+Math.abs(dy);last={x:e.clientX,y:e.clientY};if(MS.moved>4){MS.tx+=dx;MS.ty+=dy;ap()}};
+  const dx=e.clientX-last.x,dy=e.clientY-last.y;MS.moved+=Math.abs(dx)+Math.abs(dy);last={x:e.clientX,y:e.clientY};if(MS.moved>4){MS.tx+=dx;MS.ty+=dy;mmMoving(c);ap()}};
  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)mm.classList.remove("dragging")};
  mm.onpointerup=up;mm.onpointercancel=up;mm.onpointerleave=up;
  mm.onwheel=e=>{e.preventDefault();const r=mm.getBoundingClientRect();zoomAt(e.deltaY<0?1.1:1/1.1,e.clientX-r.left,e.clientY-r.top)};
  const rer=()=>{el.innerHTML=tocHTML(CUR);bindToc(el,fn)};
- mm.querySelectorAll(".nd").forEach(b=>b.onclick=()=>{if(MS.moved>4)return;const n=BK.by[b.dataset.id];if(!n)return;
+ c.onclick=e=>{const b=e.target.closest(".nd");if(!b||b.classList.contains("mo-ghost")||MS.moved>4)return;const n=BK.by[b.dataset.id];if(!n)return;
   if(!n.c.length){fn(n);return}
   if(n!==BK.root){MS.col.has(n.id)?MS.col.delete(n.id):MS.col.add(n.id)}MS.sel=n;
-  const before=b.getBoundingClientRect();if(window.MO)MO.mapFlip(el,rer,n.id);else rer();const nb=el.querySelector(`.nd[data-id="${n.id}"]`);
-  if(nb){const a=nb.getBoundingClientRect();MS.tx+=before.left-a.left;MS.ty+=before.top-a.top;el.querySelector(".mmc").style.transform=`translate(${MS.tx}px,${MS.ty}px) scale(${MS.k})`}});
- mm.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{const r=mm.getBoundingClientRect();zoomAt(+b.dataset.z,r.width/2,r.height/2)});
+  const m=MS.L.by.get(n.id);if(m)MS.keep={id:n.id,sx:MS.tx+m.x*MS.k,sy:MS.ty+m.y*MS.k};
+  if(window.MO)MO.mapFlip(el,rer,n.id);else rer()};
+ mm.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{const vw=mm.clientWidth,vh=mm.clientHeight,f=+b.dataset.z;const nk=Math.min(2.5,Math.max(.2,MS.k*f)),cx=vw/2,cy=vh/2;
+  mmTween(mm,cx-(cx-MS.tx)*nk/MS.k,cy-(cy-MS.ty)*nk/MS.k,nk,window.MO?180:0)});
  mm.querySelector("[data-fit]").onclick=fit;
  mm.querySelector("[data-xall]").onclick=e=>{const open=e.currentTarget.dataset.xall==="open";if(open)MS.col.clear();else{const keep=new Set(CUR?anc(CUR).map(a=>a.id):[]);BK.all.forEach(n=>{if(n.c.length&&n!==BK.root&&!keep.has(n.id))MS.col.add(n.id)})}
-  if(window.MO)MO.mapFlip(el,rer,BK.root.id);else rer();requestAnimationFrame(()=>{const m2=el.querySelector(".mmw");if(m2)here2(m2)})};
- mm.querySelector("[data-here]").onclick=()=>{if(CUR){anc(CUR).forEach(a=>MS.col.delete(a.id));rer();requestAnimationFrame(()=>{const m2=el.querySelector(".mmw");if(m2)m2.querySelector("[data-here]").click()})}};
- mm.querySelector("[data-here]").onclick=(()=>{let busy=false;return()=>{if(busy){busy=false;here();return}if(CUR&&anc(CUR).some(a=>MS.col.has(a.id))){anc(CUR).forEach(a=>MS.col.delete(a.id));rer();const b2=el.querySelector(".mmw [data-here]");if(b2){requestAnimationFrame(()=>{const m2=el.querySelector(".mmw");const e2=nodeEl(CUR);here2(m2)})}}else here()}})();
+  // 全部展开/收回一下子变动太多，节点各自飞会乱，整张图淡入、再平滑移到当前位置
+  rer();const m2=el.querySelector(".mmw");if(!m2)return;const c2=m2.querySelector(".mmc");if(window.MO&&MO.on()&&c2.animate)c2.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"});here2(m2)};
+ mm.querySelector("[data-here]").onclick=()=>{if(CUR&&anc(CUR).some(a=>MS.col.has(a.id))){anc(CUR).forEach(a=>MS.col.delete(a.id));rer();requestAnimationFrame(()=>{const m2=el.querySelector(".mmw");if(m2)here2(m2)})}else here()};
  // 只在这一科不在屏幕内时，挪最少的距离把它带进来；不改缩放，不居中
- function nudge(m2,n,anim){const r=m2.getBoundingClientRect();const c2=m2.querySelector(".mmc");let x=n,e=null;while(x&&!(e=c2.querySelector(`.nd[data-id="${x.id}"]`)))x=x.p;if(!e)return;
+ function nudge(m2,n,anim){const r={width:m2.clientWidth,height:m2.clientHeight};const m=at(n);if(!m)return;
   const M=16,right=r.width-M-48;/* 右边留出缩放按钮那一列 */
-  const box=z=>{const l=parseFloat(z.style.left),t=parseFloat(z.style.top);return [l,t,l+z.offsetWidth,t+z.offsetHeight]};let B=box(e);
+  let B=[m.x,m.y,m.x+m.w,m.y+m.h];
   // 这一科的颂词框放得下就一起带进来
-  const vb=c2.querySelector(`.nd.vb[data-id="${CSS.escape(e.dataset.id)}"]`);if(vb){const v=box(vb),U=[Math.min(B[0],v[0]),Math.min(B[1],v[1]),Math.max(B[2],v[2]),Math.max(B[3],v[3])];if((U[2]-U[0])*MS.k<=right-M&&(U[3]-U[1])*MS.k<=r.height-2*M)B=U}
+  const v=MS.L.by.get(m.n.id+"~v");if(v){const U=[Math.min(B[0],v.x),Math.min(B[1],v.y),Math.max(B[2],v.x+v.w),Math.max(B[3],v.y+v.h)];if((U[2]-U[0])*MS.k<=right-M&&(U[3]-U[1])*MS.k<=r.height-2*M)B=U}
   const L=B[0]*MS.k+MS.tx,T=B[1]*MS.k+MS.ty,Wd=(B[2]-B[0])*MS.k,Hd=(B[3]-B[1])*MS.k;let dx=0,dy=0;
   if(Wd>r.width-2*M||L<M)dx=M-L;else if(L+Wd>right)dx=right-(L+Wd);
   if(T<M)dy=M-T;else if(T+Hd>r.height-M)dy=r.height-M-(T+Hd);
-  if(dx||dy){MS.tx+=dx;MS.ty+=dy;if(anim){c2.style.transition="transform .25s ease";setTimeout(()=>{c2.style.transition=""},300)}c2.style.transform=`translate(${MS.tx}px,${MS.ty}px) scale(${MS.k})`}
-  m2.querySelectorAll(".nd.focus").forEach(z=>z.classList.remove("focus"));e.classList.add("focus");setTimeout(()=>e.classList.remove("focus"),1200)}
- function here2(m2,still,tgt){const r=m2.getBoundingClientRect();const c2=m2.querySelector(".mmc");let x=tgt||CUR;let e=null;while(x&&!(e=c2.querySelector(`.nd[data-id="${x.id}"]`)))x=x.p;if(!e)return;
-  const FK=wide()?+ST.fkW:+ST.fkP;MS.k=FK;const ex=parseFloat(e.style.left)+e.offsetWidth/2,ey=parseFloat(e.style.top)+e.offsetHeight/2;
-  MS.tx=r.width*.5-ex*MS.k;MS.ty=r.height*.42-ey*MS.k;
-  if(!still){c2.style.transition="transform .35s ease";setTimeout(()=>{c2.style.transition=""},400)}
-  c2.style.transform=`translate(${MS.tx}px,${MS.ty}px) scale(${MS.k})`;
-  m2.querySelectorAll(".nd.focus").forEach(z=>z.classList.remove("focus"));e.classList.add("focus");setTimeout(()=>e.classList.remove("focus"),1200)}
+  mmTween(m2,MS.tx+dx,MS.ty+dy,MS.k,anim&&(dx||dy)?220:0,()=>mmFocus(m2,m))}
+ function here2(m2,still,tgt){const m=at(tgt||CUR);if(!m)return;
+  const FK=wide()?+ST.fkW:+ST.fkP,ex=m.x+m.w/2,ey=m.y+m.h/2;
+  mmTween(m2,m2.clientWidth*.5-ex*FK,m2.clientHeight*.42-ey*FK,FK,still?0:300,()=>mmFocus(m2,m))}
  const fb=mm.querySelector("[data-full]");if(fb)fb.onclick=()=>{ST.mfull=!ST.mfull;const ap_=dev.querySelector(".app");if(ap_)ap_.classList.toggle("mfull",ST.mfull);rer()};
  const go=mm.querySelector("[data-go]");if(go)go.onclick=()=>fn(BK.by[go.dataset.go])}
 function tocHTML(cur){if(ST.view==="map")return (wide()?`<div class="dh">${toggleHTML()}</div>`:"")+mapHTML(cur);const ind=wide()?ST.indW:ST.indP;const onp=new Set(cur?anc(cur):[]);

@@ -267,7 +267,7 @@ header p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .vtg.g-one span{margin-left:1px}
 .tl:has(.mmw){overflow:hidden!important;display:flex}.dock:has(.mmw){display:flex;flex-direction:column;overflow:hidden}
 .mmw{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(circle,var(--line) 1px,transparent 1.2px) 0 0/22px 22px,var(--bg)}
-.mmw.dragging{cursor:grabbing}
+.mmw.dragging{cursor:grabbing}.mmw{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .app.mfull .dock{position:absolute;inset:0;width:auto!important;z-index:7;border-left:0}
 .mmw.bg-grid{background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/24px 24px,var(--bg)}
 .mmw.bg-plain{background:var(--bg)}
@@ -282,7 +282,7 @@ header p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .mmw.l-same.n-fill .nd.leaf{background:var(--lc);color:var(--kt,#fff)}.mmw.l-same.n-tint .nd.leaf{background:color-mix(in srgb,var(--lc) 16%,var(--panel));border-color:transparent}.mmw.l-same.n-pill .nd.leaf{border-radius:999px}
 .mmw.l-text .nd.leaf{border:0;background:none}
 
-.mmc{position:absolute;left:0;top:0;transform-origin:0 0}
+.mmc{position:absolute;left:0;top:0;transform-origin:0 0}.mmc.mv{will-change:transform}
 .mmc svg{position:absolute;left:0;top:0;overflow:visible}
 .nd{position:absolute;display:flex;align-items:center;gap:6px;padding:0 8px 0 4px;border-radius:8px;border:1.5px solid color-mix(in srgb,var(--lc) 70%,transparent);background:var(--panel);font-family:var(--serif);font-size:13px;color:var(--ink);white-space:nowrap;cursor:pointer;box-sizing:border-box}
 .nd .t{overflow:hidden;text-overflow:ellipsis;flex:1;text-align:left}
