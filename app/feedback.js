@@ -6,9 +6,9 @@
 // 负责人的 Google 表单：form 填表单的 formResponse 地址，text / info 填两个问题的 entry 编号。
 // 还没填的时候，反馈先存在本机，填好发布后会自动补发。
 const FB = window.KEPAN_FEEDBACK || {
-  form: "",          // https://docs.google.com/forms/d/e/<表单ID>/formResponse
-  text: "",          // 反馈内容，如 entry.123456789
-  info: ""           // 附带信息，如 entry.987654321
+  form: "https://docs.google.com/forms/d/e/1FAIpQLSeAmidu3lf0kUx0WdSmZ8FAwxFZsScvMJ8y7S2hRzK-gFPMlQ/formResponse",
+  text: "entry.319823495",   // 反馈内容
+  info: "entry.1199262923"   // 附带信息
 };
 const QK = "kp-fb-queue", PK = "kp-fb-pos", DK = "kp-fb-draft", NK = "kp-fb-name";
 const dev = document.getElementById("device");
