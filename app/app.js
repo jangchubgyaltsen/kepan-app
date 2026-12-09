@@ -1103,10 +1103,14 @@ function showA2hs(force){const k=a2Kind();const old=dev.querySelector(".a2h");if
   if(a==="a2later"){s.n=(s.n||0)+1;s.next=Date.now()+3*864e5;a2Save(s);close()}
   else if(a==="a2off"||a==="a2done"){s.off=true;a2Save(s);close()}
   else if(a==="a2go")a2Go(close)}}
+// 开屏一出来就播点灯和字，不等加载。书目只先下载不解析，书架等点灯播完（或提前点了开屏）再解析、画出来：
+// 两件事同时做的话，手机主线程被占住，动画时间照走，画面一恢复就跳到灯全亮、字全出
+let SPLASH_GO=null;
+function splashGate(){return new Promise(res=>{const t=setTimeout(go,(+ST.ofit||1.5)*1000+1100);function go(){clearTimeout(t);SPLASH_GO=null;res()}SPLASH_GO=go})}
 function showSplash(){const old=dev.querySelector(".splash");if(old)old.remove();const el=document.createElement("button");el.className="splash i-"+ST.ofi;el.setAttribute("aria-label","发心后点击进入");
  const W=dev.clientWidth,H=dev.clientHeight,TH=H*ST.ofh/100+ST.ofz*.9;
  el.innerHTML=`<span class="spc" style="top:${ST.ofy}%"><span class="spt" style="font-size:${ST.oft}px"><span>为了使片等虚空的众生</span><span>都安置于佛果</span><span>发无上殊胜的菩提心</span></span><small>发心后点击</small></span>${offerHTML(W,H)}`;
- dev.appendChild(el);el.onclick=()=>{if(el.classList.contains("out"))return;el.classList.add("out");dev.classList.add("enter");setTimeout(()=>{el.remove();dev.classList.remove("enter");showA2hs()},1350)}}
+ dev.appendChild(el);el.onclick=()=>{if(el.classList.contains("out"))return;if(!LOADED){el.dataset.wait="1";if(SPLASH_GO)SPLASH_GO();return}el.classList.add("out");dev.classList.add("enter");setTimeout(()=>{el.remove();dev.classList.remove("enter");showA2hs()},1350)}}
 function splashLive(){const o=dev.querySelector(".splash");showSplash();const e=dev.querySelector(".splash");e.classList.add("still")}
 function isDarkNow(){const b=BG[ST.bg];return b.c?!!b.dark:matchMedia("(prefers-color-scheme: dark)").matches}
 let SDL={};
@@ -1369,8 +1373,9 @@ addEventListener("popstate",()=>{if(HPUSH){HPUSH=false;return}if(!LOADED)return;
 // 内置的书：科判同时下载，下完就能显示书架；释义（体积大，书架用不到）随后在后台取，取到再挂上
 // books.json 里的 v 是文件内容的版本号（发布时生成），离线缓存按它判断要不要重新下载
 const dataURL=(f,v)=>"data/"+f+(v?"?v="+v:"");
-async function loadBuiltin(){const r=await fetch("data/books.json");if(!r.ok)throw new Error("书目读取失败");const list=await r.json();
- const trees=await Promise.all(list.map(b=>fetch(dataURL(b.data,b.v&&b.v.data)).then(r=>r.ok?r.json():null).catch(e=>{console.warn("内置书读取失败",b.id,e);return null})));
+async function loadBuiltin(gate){const r=await fetch("data/books.json");if(!r.ok)throw new Error("书目读取失败");const list=await r.json();
+ const texts=await Promise.all(list.map(b=>fetch(dataURL(b.data,b.v&&b.v.data)).then(r=>r.ok?r.text():null).catch(e=>{console.warn("内置书读取失败",b.id,e);return null})));
+ await gate;const trees=texts.map((t,i)=>{if(!t)return null;try{return JSON.parse(t)}catch(e){console.warn("内置书读取失败",list[i].id,e);return null}});
  list.forEach((b,i)=>{const t=trees[i];if(!t)return;try{const info={id:b.id,builtin:true,meta:{name:b.meta&&b.meta.name,shortName:b.meta&&b.meta.shortName}};BUILTIN[b.id]={info,tree:t,shiyi:null};installBook(info,t,null)}catch(e){console.warn("内置书读取失败",b.id,e)}});
  return list}
 function loadBuiltinShiyi(list){return Promise.all((list||[]).filter(b=>b.shiyi&&BUILTIN[b.id]).map(b=>fetch(dataURL(b.shiyi,b.v&&b.v.shiyi)).then(r=>r.ok?r.json():null).then(s=>{if(s)attachShiyi(b.id,s)}).catch(e=>console.warn("释义读取失败",b.id,e))))}
@@ -1382,13 +1387,14 @@ function attachShiyi(id,s){const b=BUILTIN[id];if(!b)return;b.shiyi=s;const B=BO
  if(LOADED&&BK&&BK.id===id&&ST.screen==="reader")dev.querySelectorAll("#rw .row").forEach(r=>{if(sy[r.dataset.id]){const v=r.querySelector(".verse");if(v)v.classList.add("tap")}})}
 async function loadImported(){const keys=(await IDB.keys().catch(()=>[]))||[];
  for(const k of keys){if(typeof k!=="string"||!k.startsWith("book:"))continue;try{const b=await idbGet(k);if(!b)continue;const s=b.info.hasShiyi?await idbGet("shiyi:"+b.info.id):null;installBook(b.info,b.tree,s)}catch(e){console.warn("导入的书读取失败",k,e)}}}
-async function boot(){layout();dev.innerHTML=`<div class="app home"><div class="appbar"><div class="ttl"><span>科判</span></div></div></div>`;showSplash();
+async function boot(){layout();dev.innerHTML=`<div class="app home"><div class="appbar"><div class="ttl"><span>科判</span></div></div></div>`;showSplash();const gate=splashGate();
  try{const st=await idbGet("state");if(st){Object.assign(SR,st.SR||{});stLoad(st.ST||{})}}catch(e){}
  lmFix();
- let blist=null;try{blist=await loadBuiltin()}catch(e){console.warn(e)}
+ let blist=null;try{blist=await loadBuiltin(gate)}catch(e){console.warn(e)}await gate;
  await loadImported();
  BK=(Object.values(SR.recent).sort((a,b)=>b.t-a.t)[0]&&Object.keys(SR.recent).sort((a,b)=>SR.recent[b].t-SR.recent[a].t).map(id=>BOOKS[id]).find(Boolean))||Object.values(BOOKS)[0]||null;
  LOADED=true;ST.screen="home";render();
+ {const sp=dev.querySelector(".splash");if(sp&&sp.dataset.wait){delete sp.dataset.wait;sp.click()}}
  if(!Object.keys(BOOKS).length)toastNow("书目没有读到，请联网后重新打开");
  loadBuiltinShiyi(blist);warmReader(BK);
  if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(e=>console.warn("离线缓存没有装上",e));
