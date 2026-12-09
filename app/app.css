@@ -282,7 +282,7 @@ header p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .mmw.l-same.n-fill .nd.leaf{background:var(--lc);color:var(--kt,#fff)}.mmw.l-same.n-tint .nd.leaf{background:color-mix(in srgb,var(--lc) 16%,var(--panel));border-color:transparent}.mmw.l-same.n-pill .nd.leaf{border-radius:999px}
 .mmw.l-text .nd.leaf{border:0;background:none}
 
-.mmc{position:absolute;left:0;top:0;transform-origin:0 0}.mmc.mv{will-change:transform}
+.mmc{position:absolute;left:0;top:0;transform-origin:0 0}.mmc.mm-mv{will-change:transform}
 .mmc svg{position:absolute;left:0;top:0;overflow:visible}
 .nd{position:absolute;display:flex;align-items:center;gap:6px;padding:0 8px 0 4px;border-radius:8px;border:1.5px solid color-mix(in srgb,var(--lc) 70%,transparent);background:var(--panel);font-family:var(--serif);font-size:13px;color:var(--ink);white-space:nowrap;cursor:pointer;box-sizing:border-box}
 .nd .t{overflow:hidden;text-overflow:ellipsis;flex:1;text-align:left}

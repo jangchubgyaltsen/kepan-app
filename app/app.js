@@ -329,7 +329,8 @@ function mmCull(mm,force,rect,also){const L=MS.L,c=mm&&mm.querySelector(".mmc");
  if(add){const t=document.createElement("template");t.innerHTML=add;[...t.content.children].forEach((e,i)=>live.set(ak[i],e));c.append(t.content)}
  let ps="";for(const e of L.edges)if(!(e.x0>r[2]||e.x1<r[0]||e.y0>r[3]||e.y1<r[1]))ps+=e.s||(e.s=mmEdge(e,L.by.get(e.p),L.by.get(e.c)));const sv=c.querySelector("svg");if(sv&&!c._flip&&sv._ps!==ps){sv.innerHTML=ps;sv._ps=ps}}
 // 拖动、缩放、定位时把画布单独放一层，挪起来不用重画；停下来再拿掉这一层，字才清楚
-function mmMoving(c){c.classList.add("mv");clearTimeout(c._mv);c._mv=setTimeout(()=>c.classList.remove("mv"),220)}
+// 类名不能用 mv：背诵卡片已经用了 .mv（白底、边框、内边距），拖动时导图背景会一闪一闪变白
+function mmMoving(c){c.classList.add("mm-mv");clearTimeout(c._mv);c._mv=setTimeout(()=>c.classList.remove("mm-mv"),220)}
 // 平滑挪到 (tx,ty,k)：先快后慢；途中随时补画进入视野的节点；手一碰导图就停
 function mmTween(mm,tx,ty,k,dur,done){const c=mm.querySelector(".mmc");if(mm._tw)cancelAnimationFrame(mm._tw);mm._tw=0;
  const set=()=>{c.style.transform=`translate(${MS.tx}px,${MS.ty}px) scale(${MS.k})`;mmCull(mm)};
