@@ -261,7 +261,7 @@ function cordTex(cols,style){if(style==="sreal")return ropeTex(cols);if(cols.len
 const dev=document.getElementById("device");
 // 整页重画时，开屏和回向这两层留在原处不动：拿下来再放回去，它们的动画会从头再播一遍（开屏会播两次）
 {const d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");Object.defineProperty(dev,"innerHTML",{configurable:true,get(){return d.get.call(this)},
- set(h){const keep=[...this.children].filter(e=>e.classList.contains("splash")||e.classList.contains("dedi"));if(!keep.length){d.set.call(this,h);return}
+ set(h){const keep=[...this.children].filter(e=>e.classList.contains("splash")||e.classList.contains("dedi")||e.classList.contains("fbk"));if(!keep.length){d.set.call(this,h);return}
   [...this.childNodes].forEach(n=>{if(!keep.includes(n))this.removeChild(n)});this.insertAdjacentHTML("afterbegin",h)}})}
 const wide=()=>dev.clientWidth>700;
 const badge=n=>!n.code?"":`<span class="badge" style="background:var(--k${n.depth});color:var(--kt${n.depth})">${n.code}</span>`;
@@ -1147,9 +1147,10 @@ function renderSettings(){const dk=isDarkNow();
   <div class="sh">数据</div>
   <div class="sc"><div class="sr"><b>备份背诵记录</b><span class="sv" style="flex:1">换手机时用</span><button class="sdl" data-bkup>导出</button><label class="sdl">导入<input type="file" accept=".json,application/json" data-rstr hidden></label></div></div>
   <div class="sh">关于</div>
-  <div class="sc"><div class="sr"><b>版本</b><span class="sv">${esc(APPVER)}</span></div><div class="sr"><b>复习算法</b><span class="sv">FSRS（ts-fsrs，MIT 协议）</span></div>${a2Kind()?`<button class="sr go" data-a2open><b>添加到主屏幕</b></button>`:""}</div>
+  <div class="sc"><div class="sr"><b>反馈署名</b><span style="flex:1"></span><input class="imin sfbn" data-fbname maxlength="30" placeholder="可不填" value="${esc((()=>{try{return JSON.parse(localStorage.getItem("kp-fb-name"))||""}catch(e){return ""}})())}" aria-label="反馈署名"></div><div class="sr"><b>版本</b><span class="sv">${esc(APPVER)}</span></div><div class="sr"><b>复习算法</b><span class="sv">FSRS（ts-fsrs，MIT 协议）</span></div>${a2Kind()?`<button class="sr go" data-a2open><b>添加到主屏幕</b></button>`:""}</div>
  </div></div></div>`;
  {const ab=dev.querySelector("[data-a2open]");if(ab)ab.onclick=()=>showA2hs(true)}
+ {const i=dev.querySelector("[data-fbname]");if(i)i.onchange=()=>{try{localStorage.setItem("kp-fb-name",JSON.stringify(i.value.trim()))}catch(e){}}}
  const re=()=>{const y=dev.querySelector(".sbody").scrollTop;applyColors();renderSettings();dev.querySelector(".sbody").scrollTop=y;save()};
  dev.querySelector("[data-shome]").onclick=()=>{ST.screen="home";render();bindPanel()};
  dev.querySelectorAll("[data-sbg]").forEach(b=>b.onclick=()=>{ST.bg=b.dataset.sbg;re();bindPanel()});
@@ -1168,7 +1169,7 @@ function renderSettings(){const dk=isDarkNow();
 }
 // 换画面时，开屏和回向卡片留在最上面；画完存一次
 let HPUSH=false;
-function render(){const keep=[...dev.children].filter(e=>e.classList&&(e.classList.contains("splash")||e.classList.contains("dedi")));
+function render(){const keep=[...dev.children].filter(e=>e.classList&&(e.classList.contains("splash")||e.classList.contains("dedi")||e.classList.contains("fbk")));
  if(!BK&&ST.screen!=="import"&&ST.screen!=="settings")ST.screen="home";
  if(ST.screen==="home"){applyColors();renderHome()}else if(ST.screen==="study"){applyColors();renderStudy()}else if(ST.screen==="settings"){applyColors();renderSettings()}else if(ST.screen==="import"){applyColors();renderImport()}else renderReader();
  keep.forEach(e=>{if(!e.isConnected)dev.appendChild(e)});
