@@ -49,3 +49,20 @@ label.sdl{display:inline-flex;align-items:center}
 .imrd{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);flex:none;box-sizing:border-box}
 .impbk[aria-pressed="true"] .imrd{border:5.5px solid var(--k0)}
 .imwarn{color:var(--k0)!important}
+
+/* 反馈：贴边的小按钮（可拖动）+ 一个输入框的弹窗 */
+.fbk-fab{position:absolute;z-index:25;width:30px;height:40px;padding:0;border:1px solid var(--line);border-right:0;border-radius:20px 0 0 20px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 10px rgb(0 0 0 / .12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:none;opacity:.82;transition:opacity .2s}
+.fbk-fab.l{border-right:1px solid var(--line);border-left:0;border-radius:0 20px 20px 0}
+.fbk-fab:hover,.fbk-fab.drag{opacity:1}
+.fbk-fab.drag{width:40px;border:1px solid var(--line);border-radius:50%;box-shadow:0 8px 20px rgb(0 0 0 / .22);transition:none}
+.device:has(> .splash) .fbk-fab,.device:has(> .dedi) .fbk-fab,.device:has(.cpov) .fbk-fab,.device:has(.a2h) .fbk-fab{display:none}
+.fbk-ov{position:absolute;inset:0;z-index:58;background:rgb(0 0 0 / .35);display:flex;align-items:flex-end;justify-content:center;animation:fin .18s}
+.fbk-d{background:var(--panel);width:100%;box-sizing:border-box;border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;box-shadow:0 -8px 24px rgb(0 0 0 / .2);font-family:var(--serif)}
+.device.wide .fbk-ov{align-items:center}.device.wide .fbk-d{width:440px;border-radius:16px;padding-bottom:14px}
+.fbk-h{display:flex;align-items:center;justify-content:space-between;font-size:16px;color:var(--ink)}
+.fbk-x{border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:4px 6px}
+.fbk-t{font:inherit;font-family:var(--serif);font-size:16px;line-height:1.6;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box;resize:vertical;min-height:120px}
+.fbk-t:focus{outline:none;border-color:var(--k0)}
+.fbk-s{border:0;border-radius:10px;padding:11px;background:var(--k0);color:var(--kt0);font-family:var(--serif);font-size:15px;cursor:pointer}
+.fbk-s[disabled]{opacity:.45;cursor:default}
+.sfbn{width:9em!important;padding:6px 10px!important;font-size:15px!important}
