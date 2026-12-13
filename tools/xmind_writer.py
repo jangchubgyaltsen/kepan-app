@@ -127,7 +127,6 @@ def write_xmind(tree_json, path, title=None, verses="note", flagged=None, modern
             z.writestr("manifest.json", json.dumps({"file-entries": {"content.json": {}, "metadata.json": {}}}))
     base = os.path.splitext(path)[0]
     write_opml(root, base + ".opml")
-    write_markdown(root, base + ".md")
     return path
 
 
@@ -169,20 +168,6 @@ def write_opml(root, path):
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n'
                 f'<head><title>{escape(_one_line(root["title"]))}</title></head>\n<body>\n'
                 + node(root, "  ") + "</body>\n</opml>\n")
-    return path
-
-
-def write_markdown(root, path):
-    """Markdown：中心主题用「#」，下面各层用缩进列表；新版 XMind「文件 → 导入 → Markdown」可用。"""
-    lines = ["# " + _one_line(root["title"]), ""]
-
-    def walk(t, d):
-        for k in t.get("children", {}).get("attached", []):
-            lines.append("  " * d + "- " + _one_line(k["title"]))
-            walk(k, d + 1)
-    walk(root, 0)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
     return path
 
 
