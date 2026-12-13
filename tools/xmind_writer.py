@@ -125,7 +125,9 @@ def write_xmind(tree_json, path, title=None, verses="note", flagged=None, modern
             z.writestr("content.json", json.dumps([sheet], ensure_ascii=False))
             z.writestr("metadata.json", json.dumps({"creator": {"name": "kepan2xmind", "version": "1.0"}}))
             z.writestr("manifest.json", json.dumps({"file-entries": {"content.json": {}, "metadata.json": {}}}))
-    write_mm(root, os.path.splitext(path)[0] + ".mm")
+    base = os.path.splitext(path)[0]
+    write_opml(root, base + ".opml")
+    write_markdown(root, base + ".md")
     return path
 
 
@@ -144,6 +146,43 @@ def write_mm(root, path):
         return f"<node {attrs}>{inner}</node>"
     with open(path, "w", encoding="utf-8") as f:
         f.write('<map version="1.0.1">' + node(root) + "</map>")
+    return path
+
+
+def _one_line(s):
+    return re.sub(r"\s*\n\s*", " ", s).strip()
+
+
+def write_opml(root, path):
+    """OPML：新版 XMind「文件 → 导入 → OPML」可用。颂词备注写在 _note 里。"""
+    q = {chr(34): "&quot;", chr(10): "&#10;"}
+
+    def node(t, ind):
+        a = f'text="{escape(_one_line(t["title"]), q)}"'
+        if t.get("notes"):
+            a += f' _note="{escape(t["notes"]["plain"]["content"], q)}"'
+        kids = t.get("children", {}).get("attached", [])
+        if not kids:
+            return f"{ind}<outline {a}/>\n"
+        return f"{ind}<outline {a}>\n" + "".join(node(k, ind + "  ") for k in kids) + f"{ind}</outline>\n"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n'
+                f'<head><title>{escape(_one_line(root["title"]))}</title></head>\n<body>\n'
+                + node(root, "  ") + "</body>\n</opml>\n")
+    return path
+
+
+def write_markdown(root, path):
+    """Markdown：中心主题用「#」，下面各层用缩进列表；新版 XMind「文件 → 导入 → Markdown」可用。"""
+    lines = ["# " + _one_line(root["title"]), ""]
+
+    def walk(t, d):
+        for k in t.get("children", {}).get("attached", []):
+            lines.append("  " * d + "- " + _one_line(k["title"]))
+            walk(k, d + 1)
+    walk(root, 0)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
     return path
 
 
