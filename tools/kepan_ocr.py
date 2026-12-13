@@ -279,8 +279,15 @@ def _fix_parens(t):
     return "".join(out)
 
 
+_DIG = str.maketrans({"1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六", "7": "七", "8": "八", "9": "九",
+                      "-": "一", "—": "一", "－": "一", "一": "一"})
+
+
 def fix_text(t):
-    t = t.replace("(", "（").replace(")", "）")
+    t = t.replace("(", "（").replace(")", "）").replace("／", "/")
+    # 「己1（加行）」「乙-（」：层级字后面的序号被认成数字或横线
+    t = re.sub(rf"(?<![\d表])([{LEVELS}])([1-9\-—－{NUMS}]{{1,3}})(?=[、（(])",
+               lambda m: m.group(1) + m.group(2).translate(_DIG), t)
     t = _fix_parens(t)
     # 「（圆满结尾入分二」：括号开着、后面紧跟「分N」的「入/人/>」其实是右括号
     t = re.sub(rf"(（[^（）]*?)[入人>》](分[{NUMS}]+)", r"\1）\2", t)
