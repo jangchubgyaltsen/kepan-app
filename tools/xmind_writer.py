@@ -8,7 +8,9 @@
 """
 import argparse
 import json
+import os
 import re
+import time
 import uuid
 import zipfile
 from xml.sax.saxutils import escape
@@ -80,7 +82,7 @@ def _topic_xml(t):
     return "".join(out)
 
 
-def write_xmind(tree_json, path, title=None, verses="note", flagged=None):
+def write_xmind(tree_json, path, title=None, verses="note", flagged=None, modern=False):
     meta = tree_json.get("meta", {})
     title = title or meta.get("name") or meta.get("title") or tree_json.get("id") or "科判"
     roots = tree_json["tree"]
@@ -94,24 +96,54 @@ def write_xmind(tree_json, path, title=None, verses="note", flagged=None):
     root["structureClass"] = "org.xmind.ui.logic.right"
     sheet = {"id": _id(), "class": "sheet", "title": title, "rootTopic": root}
 
+    ts = str(int(time.time() * 1000))
     xml = ('<?xml version="1.0" encoding="UTF-8" standalone="no"?>'
            '<xmap-content xmlns="urn:xmind:xmap:xmlns:content:2.0" xmlns:fo="http://www.w3.org/1999/XSL/Format" '
            'xmlns:svg="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" '
-           'xmlns:xlink="http://www.w3.org/1999/xlink" version="2.0">'
-           f'<sheet id="{sheet["id"]}">' + _topic_xml(root).replace("<topic ", '<topic structure-class="org.xmind.ui.logic.right" ', 1)
+           f'xmlns:xlink="http://www.w3.org/1999/xlink" timestamp="{ts}" version="2.0">'
+           f'<sheet id="{sheet["id"]}" timestamp="{ts}">'
+           + _topic_xml(root).replace("<topic ", '<topic structure-class="org.xmind.ui.logic.right" ', 1)
            + f"<title>{escape(title)}</title></sheet></xmap-content>")
+    meta_xml = ('<?xml version="1.0" encoding="UTF-8" standalone="no"?>'
+                '<meta xmlns="urn:xmind:xmap:xmlns:meta:2.0" version="2.0">'
+                '<Creator><Name>kepan2xmind</Name><Version>1.0</Version></Creator></meta>')
     manifest_xml = ('<?xml version="1.0" encoding="UTF-8" standalone="no"?>'
-                    '<manifest xmlns="urn:xmind:xmap:xmlns:manifest:1.0">'
+                    '<manifest xmlns="urn:xmind:xmap:xmlns:manifest:1.0" password-hint="">'
                     '<file-entry full-path="content.xml" media-type="text/xml"/>'
                     '<file-entry full-path="META-INF/" media-type=""/>'
                     '<file-entry full-path="META-INF/manifest.xml" media-type="text/xml"/>'
+                    '<file-entry full-path="meta.xml" media-type="text/xml"/>'
                     '</manifest>')
+    # 只写 XMind 8 的老格式：XMind 8 / 3.x 能直接打开，XMind 2020 以后的新版也能打开（会自动转换）。
+    # 新格式（content.json）老版本认不出，所以 modern=True 时才另外加上。
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("content.json", json.dumps([sheet], ensure_ascii=False))
-        z.writestr("metadata.json", json.dumps({"creator": {"name": "kepan2xmind", "version": "1.0"}}))
-        z.writestr("manifest.json", json.dumps({"file-entries": {"content.json": {}, "metadata.json": {}}}))
         z.writestr("content.xml", xml)
+        z.writestr("meta.xml", meta_xml)
+        z.writestr(zipfile.ZipInfo("META-INF/"), "")
         z.writestr("META-INF/manifest.xml", manifest_xml)
+        if modern:
+            z.writestr("content.json", json.dumps([sheet], ensure_ascii=False))
+            z.writestr("metadata.json", json.dumps({"creator": {"name": "kepan2xmind", "version": "1.0"}}))
+            z.writestr("manifest.json", json.dumps({"file-entries": {"content.json": {}, "metadata.json": {}}}))
+    write_mm(root, os.path.splitext(path)[0] + ".mm")
+    return path
+
+
+def write_mm(root, path):
+    """同时写一份 FreeMind（.mm）：XMind 各版本都能「文件 → 导入 → FreeMind」，别的导图软件也大多认。"""
+    def node(t):
+        attrs = f'TEXT="{escape(t["title"], {chr(34): "&quot;", chr(10): "&#xa;"})}"'
+        inner = ""
+        if t.get("notes"):
+            inner += ('<richcontent TYPE="NOTE"><html><head/><body>'
+                      + "".join(f"<p>{escape(x)}</p>" for x in t["notes"]["plain"]["content"].split("\n"))
+                      + "</body></html></richcontent>")
+        if t.get("markers"):
+            inner += '<icon BUILTIN="flag"/>'
+        inner += "".join(node(k) for k in t.get("children", {}).get("attached", []))
+        return f"<node {attrs}>{inner}</node>"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write('<map version="1.0.1">' + node(root) + "</map>")
     return path
 
 
