@@ -40,7 +40,8 @@ jobs:
           $p = Start-Process -FilePath ./dist/kepan2xmind.exe -ArgumentList "page1.png","-o","test.xmind" -Wait -PassThru
           if (!(Test-Path test.xmind)) { Write-Error "没有生成 xmind"; exit 1 }
           Get-Content -Encoding utf8 "test-核对.txt"
-          python -c "import zipfile,json; d=json.loads(zipfile.ZipFile('test.xmind').read('content.json')); r=d[0]['rootTopic']; print(r['children']['attached'][0]['title']); assert len(r['children']['attached'][0]['children']['attached'])==2"
+          python -c "import zipfile,re; x=zipfile.ZipFile('test.xmind').read('content.xml').decode(); t=re.findall(r'<title>([^<]*)</title>',x); print(t); assert '甲一（总说）分二' in t and '乙二、结尾' in t"
+          if (!(Test-Path test.opml)) { Write-Error "没有生成 opml"; exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: kepan2xmind-windows
