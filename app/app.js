@@ -695,17 +695,22 @@ function ringTitle(n,s){if(!s.unl)return "还没解锁";return s.S.map(k=>SK[k==
 // ---- 会话
 let SS=null;
 // 先排复习（打乱，就是第 5 步「混」），再排新学
-function buildQueue(B){const rev=dueList(B);const q=shuffle(rev,rev.length*7+3+new Date().getDate());
+// 复习按书里的先后排（从前往后背），同一处先展开、再背颂、对照、定位
+const KORD={exp:0,mask:1,pair:2,loc:3};
+function buildQueue(B){const rev=dueList(B);const q=rev.map((x,i)=>({x,i,g:gIdx(x.n)??1e9})).sort((a,b)=>a.g-b.g||KORD[a.x.k]-KORD[b.x.k]||a.i-b.i).map(o=>o.x);
  if(rev.length<=20&&!quotaFull())newNodes(B,newLeft(B)).forEach(n=>{const miss=stepsOf(n).filter(k=>!itm(n,k));["exp","mask","pair","loc"].filter(k=>miss.includes(k)).forEach(k=>q.push({n,k,B,isNew:true}))});
  return q}
 // 每日一颂：只从自己学过的颂里出，一天一题
 function pickDaily(){const L=[];Object.values(BOOKS).forEach(B=>B.seq.forEach(n=>{if(n.v.length&&!n.x&&itm(n,"loc"))L.push({n,B})}));if(!L.length)return null;const d=new Date();const x=L[(d.getFullYear()*372+d.getMonth()*31+d.getDate())*7%L.length];return {n:x.n,B:x.B,k:"loc",isNew:false,daily:true}}
+// 每一步能点错几次：按选项多少定，约一半（3 个选项 2 次，2 个 1 次）。用完后只留正确的那个可点
+const triesOf=k=>Math.max(1,Math.ceil(k/2));
+const chanceHTML=T=>T.left==null?"":`<div class="schn ${T.out?"out":""}">${T.out?"机会用完了，点亮着的这个继续":`还有 ${T.left} 次机会`}</div>`;
 function initTask(t){if(!t)return null;const n=t.n;
  if(t.k==="loc"){const L=leavesOf(n);const leaf=n.v.length?n:L[(n.id.length*3+L.length)%L.length];const path=[...anc(n),n];let lay=0;while(lay<path.length-1&&path[lay].p.c.length===1)lay++;
   const C=GUIDE.has(leaf.bk)?null:chunk4(leaf.v),vv=C&&[C[(n.id.length*7+new Date().getDate())%C.length]];
-  return {kind:"loc",leaf,vv,path,lay,auto:lay,bad:{},wrong:0,done:false,chances:t.daily?5:null}}
+  return {kind:"loc",leaf,vv,path,lay,auto:lay,bad:{},wrong:0,done:false,chances:t.daily?5:null,left:t.daily||lay>=path.length?null:triesOf(path[lay].p.c.length),out:false}}
  if(t.k==="exp"){let dis=[];if(!t.isNew){const pool=t.B.all.filter(x=>x.lvl===n.lvl+1&&x.p!==n);const i0=t.B.all.indexOf(n);pool.sort((a,b)=>Math.abs(t.B.all.indexOf(a)-i0)-Math.abs(t.B.all.indexOf(b)-i0));dis=pool.slice(0,n.c.length>2?2:1).map(x=>x.id)}
-  return {kind:"exp",order:shuffle([...n.c.map(x=>x.id),...dis],n.c.length*13+dis.length),dis:new Set(dis),placed:[],wrong:0,shake:null,done:false}}
+  const order=shuffle([...n.c.map(x=>x.id),...dis],n.c.length*13+dis.length);return {kind:"exp",order,dis:new Set(dis),placed:[],wrong:0,shake:null,done:false,bad:{},left:triesOf(order.length),out:false}}
  if(t.k==="pair")return pairTask(t);
  return {kind:"mask",ch:GUIDE.has(t.n.bk)?[t.n.v]:chunk4(t.n.v).map(x=>[x]),ci:0,r:t.isNew?0:3,peek:false,wrong:false,done:false}}
 // 仪轨偈句「对照」：记住每句音译是什么意思。新学先对照通读一遍，再认 4 句；复习认 3 句。认法：看音译，三个意思里选一个
@@ -720,14 +725,15 @@ function wordN(t){if(t.isNew||!PYW[t.n.bk])return 0;const c=SR.it[ckey(t.n,"pair
 const WSTOP=new Set(["于","之","的","和","及","与","了","而","以","为","也","是","在","中","上","等","从","向"]);
 function wordQs(t,all,k,seed){const W=PYW[t.n.bk];const mine=[];const seen=new Set();all.forEach(([y])=>(W[y]||[]).forEach(([w,m])=>{if(w.length>=2&&m!==w&&!WSTOP.has(m)&&!seen.has(w)){seen.add(w);mine.push({y,w,m})}}));
  if(!mine.length)return [];const own=new Set(mine.map(x=>x.m));const pool=[...new Set(Object.values(W).flat().map(x=>x[1]).filter(m=>!own.has(m)&&!WSTOP.has(m)))];
- return shuffle(mine,seed+3).slice(0,k).map((x,i)=>{const near=shuffle(pool.filter(m=>Math.abs(m.length-x.m.length)<=1),seed+i*11);const ds=(near.length>=2?near:shuffle(pool,seed+i)).slice(0,2);
+ return shuffle(mine,seed+3).slice(0,k).map((x,i)=>{const sib=shuffle([...new Set(mine.map(z=>z.m).filter(m=>m!==x.m))],seed+i*5);const near=shuffle(pool.filter(m=>Math.abs(m.length-x.m.length)<=1),seed+i*11);const ds=sib.slice(0,2);if(ds.length<2)ds.push(...(near.length>=2?near:shuffle(pool,seed+i)).filter(m=>!ds.includes(m)).slice(0,2-ds.length));
   const at=x.y.indexOf(x.w);return {py:x.y,word:x.w,at,ans:x.m,opts:shuffle([x.m,...ds],seed+i*17)}})}
 function pairTask(t){const seed=Date.now()%9973+1;const all=pyLines(t.n);const L=shuffle(all,seed).slice(0,t.isNew?4:3);
  let pool=[];t.B.all.forEach(x=>{if(x!==t.n)pool=pool.concat(pyLines(x))});if(pool.length<3)pool=all;
  const own=new Set(all.map(x=>x[1]));const others=[...new Set(pool.map(x=>x[1]).filter(x=>!own.has(x)))];
- let qs=L.map((ln,i)=>({py:ln[0],ans:ln[1],opts:shuffle([ln[1],...shuffle(others,seed+i*7).slice(0,2)],seed+i*13)}));
+ // 干扰项先取同一段里的其他句（最相似），不够再从别处补
+ let qs=L.map((ln,i)=>{const sib=[...new Set(all.map(x=>x[1]).filter(z=>z!==ln[1]))];const ds=shuffle(sib,seed+i*5).slice(0,2);if(ds.length<2)ds.push(...shuffle(others,seed+i*7).slice(0,2-ds.length));return {py:ln[0],ans:ln[1],opts:shuffle([ln[1],...ds],seed+i*13)}});
  const nw=wordN(t);if(nw){const ws=wordQs(t,all,nw,seed);if(ws.length)qs=qs.slice(0,qs.length-ws.length).concat(ws)}
- return {kind:"pair",all,read:!!t.isNew,qs,i:0,wrong:0,bad:{},shake:null,done:false}}
+ return {kind:"pair",all,read:!!t.isNew,qs,i:0,wrong:0,bad:{},shake:null,done:false,left:triesOf(qs[0]?qs[0].opts.length:3),out:false}}
 function pairHTML(t,T){const n=t.n;const N=T.qs.length;
  const head=sub=>`${chipsPath(anc(n).slice(-3))}<div class="eh" style="--lc:var(--k${n.depth})">${badge(n)}<b>${esc(n.title)}</b>${sub?`<span>${sub}</span>`:""}</div>`;
  const W=PYW[n.bk]||{};const wl=(y,z)=>W[y]?`<div class="pwl">${W[y].map(([a,b])=>`<span class="pw"><b>${esc(a)}</b><small>${esc(b)}</small></span>`).join("")}</div><span class="pzh">${esc(z)}</span>`:`<span class="ppy">${esc(y)}</span><span class="pzh">${esc(z)}</span>`;
@@ -735,7 +741,7 @@ function pairHTML(t,T){const n=t.n;const N=T.qs.length;
  if(T.done)return head("")+`<div class="pread">${T.qs.map(q=>`<div><span class="ppy">${q.word?`${esc(q.word)}<small class="pwin">${esc(q.py)}</small>`:esc(q.py)}</span><span class="pzh">${esc(q.ans)}</span></div>`).join("")}</div><div class="sres ${T.wrong?"no":"ok"}">${T.wrong?"还有没记牢的，过一会儿再来":"都认得"}</div>`;
  const q=T.qs[T.i];const sub=`${q.word?`「${esc(q.word)}」是什么意思？`:"这句是什么意思？"}<small>第 ${T.i+1} / ${N} 题</small>`;
  const pyH=q.word?`${esc(q.py.slice(0,q.at))}<mark>${esc(q.word)}</mark>${esc(q.py.slice(q.at+q.word.length))}`:esc(q.py);
- return head(sub)+`<div class="pq py">${pyH}</div><div class="pqo">${q.opts.map((o,j)=>`<button class="ec zh ${T.bad[j]?"no":""} ${T.bad[j]&&T.shake===j?"shake":""} ${Object.keys(T.bad).length&&o===q.ans?"hint":""}" data-pq="${j}" ${T.bad[j]?"disabled":""}>${esc(o)}</button>`).join("")}</div>`}
+ return head(sub)+`<div class="pq py">${pyH}</div><div class="pqo">${q.opts.map((o,j)=>`<button class="ec zh ${T.bad[j]?"no":""} ${T.bad[j]&&T.shake===j?"shake":""} ${T.out&&o===q.ans?"hint":""}" data-pq="${j}" ${T.bad[j]?"disabled":""}>${esc(o)}</button>`).join("")}</div>${chanceHTML(T)}`}
 function dayMark(B){const T=todayRec();T.n++;SR.last[B.id]=Date.now();const h=SR.hist[T.date]||(SR.hist[T.date]={n:0});h.n=T.n}
 // 回向：当天第一次结束学习时弹一次
 // 回向不再自动弹出，改成首页顶栏的「回向」按钮；当天点了灯还没回向时按钮带金色提示
@@ -748,15 +754,23 @@ function grade(t,ok){dayMark(t.B);if(t.daily){SR.daily={date:dkey(),done:true,ok
  const days=Math.max(1,dayDiff(r.card.due,now));
  if(t.isNew){todayRec().nodes[t.n.bk+":"+t.n.id]=1;if(t.k==="mask"||t.k==="pair"){if(SR.wk.id!==weekId())SR.wk={id:weekId(),n:0};SR.wk.n+=t.n.v.length}}
  SS.res.push({t,ok,first:!was,days});if(!ok)SS.q.push({...t,isNew:false,again:true});markFull();save()}
-function startSession(opt){const B=opt&&opt.B||BK;SS={B,q:opt&&opt.daily?[opt.daily]:buildQueue(B),i:0,res:[],daily:!!(opt&&opt.daily),from:ST.screen==="study"?"home":ST.screen};SS.t=initTask(SS.q[0]);ST.screen="study";ST.tocOpen=false;render();bindPanel()}
-function exitSession(){const f=SS&&SS.from||"home";SS=null;ST.screen=f;render();bindPanel();dediMaybe()}
+// 中途退出：记下这一轮做到第几题（当天有效），再点开同一部书的复习时接着做
+function pauseSave(){if(!SS||SS.daily||SS.extra||SS.free)return;if(!SR.pause)SR.pause={};const id=SS.B.id;
+ if(SS.i>=SS.q.length){delete SR.pause[id];return}
+ const at=SS.i+(SS.t&&SS.t.done?1:0);if(at>=SS.q.length){delete SR.pause[id];return}
+ SR.pause[id]={date:dkey(),i:at,q:SS.q.map(x=>[x.n.id,x.k,x.isNew?1:0,x.again?1:0]),res:SS.res.map(r=>[SS.q.indexOf(r.t),r.ok?1:0,r.first?1:0,r.days||0,r.again?1:0])}}
+function pauseLoad(B){const P=SR.pause&&SR.pause[B.id];if(!P)return null;delete SR.pause[B.id];if(P.date!==dkey())return null;
+ const q=P.q.map(([id,k,nw,ag])=>B.by[id]?{n:B.by[id],k,B,isNew:!!nw,...(ag?{again:true}:{})}:null);if(q.some(x=>!x)||P.i>=q.length)return null;
+ return {q,i:P.i,res:P.res.filter(r=>q[r[0]]).map(([qi,ok,first,days,ag])=>({t:q[qi],ok:!!ok,first:!!first,days,...(ag?{again:true}:{})}))}}
+function startSession(opt){const B=opt&&opt.B||BK;const P=!(opt&&opt.daily)&&pauseLoad(B);SS={B,q:opt&&opt.daily?[opt.daily]:P?P.q:buildQueue(B),i:P?P.i:0,res:P?P.res:[],daily:!!(opt&&opt.daily),from:ST.screen==="study"?"home":ST.screen};SS.t=initTask(SS.q[SS.i]);ST.screen="study";ST.tocOpen=false;render();bindPanel()}
+function exitSession(){const f=SS&&SS.from||"home";pauseSave();save();SS=null;ST.screen=f;render();bindPanel();dediMaybe()}
 function chipsPath(A){return `<div class="spath">${A.map(x=>`<span style="--lc:var(--k${x.depth})"><b>${x.code}</b>${esc(x.title)}</span>`).join("<i>›</i>")}</div>`}
 function whyBody(t,T){const G=shyG(bkKey(t.B),T.leaf.id);
  if(!G||!G.some(g=>g.t.length))return `<p>科判名本身就是这几颂的概括：「${esc(t.n.title)}」说的正是上面这段颂词的内容。</p><small>这一科还没有挂上释义。</small>`;
  return `<div class="shyb whyb" style="--sf:${ST.shyf}px">${G.map(g=>shyBody(g,G.length>1)).join("")}<p class="shysrc">——${esc(t.B.syName?"《"+t.B.syName+"》":"释义")}</p></div>`}
 function locHTML(t,T){const P=T.path,chosen=P.slice(0,T.lay),cur=T.done?null:P[T.lay];const base=P[0].lvl;
  const ob=c=>{const w=T.bad[c.id];return `<button class="lo ${w?"bad":""}" data-lo="${c.id}" ${w?"disabled":""} style="--lc:var(--k${c.depth})">${badge(c)}<span class="lt2">${esc(c.title)}</span>${w?`<em>${w}</em>`:""}</button>`};
- const opts=cur?`<div class="lopts">${cur.p.c.map(ob).join("")}</div>`:"";
+ const opts=cur?`<div class="lopts">${cur.p.c.map(ob).join("")}</div>${t.daily?"":chanceHTML(T)}`:"";
  let mid;
  if(ST.locsty==="tree")mid=`<div class="ltree">${chosen.map((x,i)=>`<div class="lr ${i<T.auto?"auto":""}" style="--lc:var(--k${x.depth});margin-left:${(x.lvl-base)*10}px">${badge(x)}<span>${esc(x.title)}</span></div>`).join("")}${cur?`<div class="lnext" style="margin-left:${(cur.lvl-base)*10}px">${opts}</div>`:""}</div>`;
  else mid=`<div class="lpath">${chosen.map((x,i)=>`<span class="${i<T.auto?"auto":""}" style="--lc:var(--k${x.depth})"><b>${x.code}</b>${esc(x.title)}</span>`).join("<i>›</i>")}${cur?`${chosen.length?"<i>›</i>":""}<span class="lqm">？</span>`:""}</div>${opts}`;
@@ -768,7 +782,7 @@ function expHTML(t,T){const n=t.n,B=t.B,R=!n.p;
  let mid;
  if(ST.expsty==="tree")mid=`<div class="etree" style="--lc:var(--k${n.depth||0})">${T.placed.map(id=>{const c=B.by[id];return `<div class="er" style="--lc:var(--k${c.depth})">${badge(c)}<span>${esc(c.title)}</span></div>`}).join("")}${T.done?"":`<div class="er next"><span class="en">${T.placed.length+1}</span><span>？</span></div>`}</div>`;
  else mid=`<div class="eslots">${n.c.map((c,i)=>{const p=T.placed[i];return `<div class="es ${p?"fill":""} ${!T.done&&i===T.placed.length?"next":""}" style="--lc:var(--k${c.depth})">${p?badge(c):`<span class="en">${i+1}</span>`}<span>${p?esc(c.title):""}</span></div>`}).join("")}</div>`;
- const cards=T.done?"":`<div class="ecards">${T.order.filter(id=>!T.placed.includes(id)).map(id=>`<button class="ec ${T.shake===id?"shake":""}" data-ec="${id}">${esc(B.by[id].title)}</button>`).join("")}</div>`;
+ const cards=T.done?"":`<div class="ecards">${T.order.filter(id=>!T.placed.includes(id)).map(id=>`<button class="ec ${T.shake===id?"shake":""} ${T.bad[id]?"no":""} ${T.out&&!T.bad[id]?"hint":""}" data-ec="${id}" ${T.bad[id]?"disabled":""}>${esc(B.by[id].title)}</button>`).join("")}</div>${chanceHTML(T)}`;
  const res=T.done?`<div class="sres ${T.wrong?"no":"ok"}">${T.wrong?`点错过 ${T.wrong} 次，这题按答错记`:"顺序全对"}</div>`:"";
  return head+mid+cards+res}
 function maskHTML(t,T){const n=t.n;const r=T.r;const cv=T.ch[T.ci],nc=T.ch.length;
@@ -796,6 +810,8 @@ function progHead(){const q=SS.q,i=SS.i,fin=i>=q.length;if(SS.daily){const c=SS.
  const p=ST.sprog==="bar"?`<span class="spb"><i style="width:${(Math.min(i+(SS.t&&SS.t.done?1:0),q.length)/q.length*100).toFixed(0)}%"></i></span>`:ST.sprog==="beads"?`<span class="spd">${q.map((_,j)=>{const r=SS.res.find(x=>x.t===q[j]);return `<i class="${j<i||(j===i&&SS.t&&SS.t.done)?(r&&!r.ok?"no":"ok"):j===i?"cur":""}"></i>`}).join("")}</span>`:`<span class="sttl">${fin?"完成":`第 ${i+1} 题 · 共 ${q.length} 题`}</span>`;
  return p+(ST.sprog!=="num"?`<span class="scnt">${fin?"":`${i+1} / ${q.length}`}</span>`:"")}
 function renderStudy(){if(!SS){startSession();return}
+ // 同一题里点选项重画时，停在原来滚到的位置（长颂词不弹回顶部）；换题才回到顶上
+ const ob=dev.querySelector(ST.sview==="sheet"?".ssheet .sbody":".app.study .sbody");const keepY=ob&&SS._rT===SS.t&&SS._rI===SS.i?ob.scrollTop:null;
  const fin=SS.i>=SS.q.length,t=fin?null:SS.q[SS.i],T=SS.t;
  const inner=fin?doneHTML():taskHTML(t,T);
  const head=`<div class="shd"><button class="sx" data-sx aria-label="结束">✕</button>${progHead()}</div>`;
@@ -804,7 +820,8 @@ function renderStudy(){if(!SS){startSession();return}
   const sh=document.createElement("div");sh.className="ssheet "+(T.done?"low":"");sh.innerHTML=head+`<div class="sbody">${inner}</div>`;app.appendChild(sh);root=sh;
   if(T.done){const row=app.querySelector(`.row[data-id="${(t.k==="loc"?T.leaf:fl(t.n)).id}"]`);if(row)row.classList.add("flash")}}
  else{dev.innerHTML=`<div class="app study sv-${ST.sview==="sheet"?"full":ST.sview}">${head}<div class="sbody">${ST.sview==="card"&&!fin?`<div class="sstack"><div class="scard ${!T.done&&SS.shownI!==SS.i?"in":""}">${inner}</div></div>`:inner}</div></div>`;root=dev;SS.shownI=SS.i}
- bindStudy(root,t,T);if(fin||(SS.daily&&T&&T.done))dediMaybe()}
+ SS._rT=T;SS._rI=SS.i;if(keepY!=null){const nb=root===dev?dev.querySelector(".app.study .sbody"):root.querySelector(".sbody");if(nb)nb.scrollTop=keepY}
+ pauseSave();bindStudy(root,t,T);if(fin||(SS.daily&&T&&T.done))dediMaybe()}
 function bindStudy(root,t,T){const rer=()=>{renderStudy()};
  root.querySelectorAll("[data-sx]").forEach(b=>b.onclick=exitSession);
  root.querySelectorAll("[data-smore]").forEach(b=>b.onclick=()=>{const from=SS&&SS.from||"home";startExtra(extraQueue(SS.B),{from})});
@@ -813,16 +830,17 @@ function bindStudy(root,t,T){const rer=()=>{renderStudy()};
  const jp=root.querySelector("[data-jump]");if(jp)jp.onclick=()=>{const id=(t.k==="loc"?T.leaf:t.n).id;BK=t.B;SS=null;ST.screen="reader";ST.openAt=id;render();bindPanel()};
  if(!t||T.done)return;
  if(T.kind==="loc")root.querySelectorAll("[data-lo]").forEach(b=>b.onclick=()=>{const want=T.path[T.lay];const c=t.B.by[b.dataset.lo];
-  if(c===want){T.lay++;while(T.lay<T.path.length&&T.path[T.lay].p.c.length===1)T.lay++;if(T.lay>=T.path.length){T.done=true;grade(t,!T.wrong)}T.bad={}}
-  else{T.wrong++;const sib=want.p.c;T.bad[c.id]=sib.indexOf(c)<sib.indexOf(want)?"更后":"更前";if(T.chances!=null){T.chances--;if(T.chances<=0){T.fail=true;T.lay=T.path.length;T.done=true;grade(t,false)}}}
+  if(c===want){T.lay++;while(T.lay<T.path.length&&T.path[T.lay].p.c.length===1)T.lay++;if(T.lay>=T.path.length){T.done=true;grade(t,!T.wrong)}else if(T.left!=null)T.left=triesOf(T.path[T.lay].p.c.length);T.bad={};T.out=false}
+  else{T.wrong++;const sib=want.p.c;T.bad[c.id]=sib.indexOf(c)<sib.indexOf(want)?"更后":"更前";if(T.chances!=null){T.chances--;if(T.chances<=0){T.fail=true;T.lay=T.path.length;T.done=true;grade(t,false)}}
+   else if(T.left!=null){T.left--;if(T.left<=0){T.left=0;T.out=true;sib.forEach(x=>{if(x!==want&&!T.bad[x.id])T.bad[x.id]=sib.indexOf(x)<sib.indexOf(want)?"更后":"更前"})}}}
   rer()});
  if(T.kind==="exp")root.querySelectorAll("[data-ec]").forEach(b=>b.onclick=()=>{const want=t.n.c[T.placed.length].id;T.shake=null;
-  if(b.dataset.ec===want){T.placed.push(want);if(T.placed.length===t.n.c.length){T.done=true;grade(t,!T.wrong)}rer()}
-  else{T.wrong++;T.shake=b.dataset.ec;b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake")}});
+  if(b.dataset.ec===want){T.placed.push(want);T.bad={};T.out=false;if(T.placed.length===t.n.c.length){T.done=true;grade(t,!T.wrong)}else T.left=triesOf(T.order.length-T.placed.length);rer()}
+  else{T.wrong++;T.shake=b.dataset.ec;T.left--;if(T.left<=0){T.left=0;T.out=true;T.order.forEach(id=>{if(id!==want&&!T.placed.includes(id))T.bad[id]=1})}rer()}});
  if(T.kind==="pair"){const fin=()=>{T.done=true;grade(t,!T.wrong)};
   root.querySelectorAll("[data-pread]").forEach(b=>b.onclick=()=>{T.read=false;rer()});
   root.querySelectorAll("[data-pq]").forEach(b=>b.onclick=()=>{const q=T.qs[T.i];const j=+b.dataset.pq;T.shake=null;
-   if(q.opts[j]===q.ans){T.i++;T.bad={};if(T.i>=T.qs.length)fin()}else{T.wrong++;T.bad[j]=1;T.shake=j}rer()})}
+   if(q.opts[j]===q.ans){T.i++;T.bad={};T.out=false;if(T.i>=T.qs.length)fin();else T.left=triesOf(T.qs[T.i].opts.length)}else{T.wrong++;T.bad[j]=1;T.shake=j;T.left--;if(T.left<=0){T.left=0;T.out=true;q.opts.forEach((o,k)=>{if(o!==q.ans)T.bad[k]=1})}}rer()})}
  if(T.kind==="mask"){const v=root.querySelector("[data-peek]");if(v)v.onclick=()=>{T.peek=!T.peek;v.classList.toggle("peek",T.peek);const s=root.querySelector(".mdots span");if(s)s.textContent=`第 ${T.r+1} 轮 · ${RND[T.r]}`};
   root.querySelectorAll("[data-mj]").forEach(b=>b.onclick=()=>{T.peek=false;if(b.dataset.mj==="ok"){if(T.r>=3){if(T.ci<T.ch.length-1){T.ci++;T.r=t.isNew?0:3}else{T.done=true;grade(t,!T.wrong)}}else T.r++}else{if(!t.isNew){T.wrong=true;if(T.r===3)T.r=2}}rer()})}}
 // ---- 首页「今日」
