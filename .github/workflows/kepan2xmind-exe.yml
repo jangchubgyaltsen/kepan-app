@@ -1,0 +1,48 @@
+name: 打包「科判转XMind」exe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/kepan2xmind.py"
+      - "tools/kepan_ocr.py"
+      - "tools/xmind_writer.py"
+      - "tools/pdf2kepan.py"
+      - "tools/kepan2xmind/**"
+      - ".github/workflows/kepan2xmind-exe.yml"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装依赖
+        run: |
+          pip install -r tools/kepan2xmind/requirements.txt
+          pip install pyinstaller
+      - name: 打包
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name kepan2xmind
+          --paths tools
+          --collect-all rapidocr --collect-all pypdfium2 --collect-all pypdfium2_raw
+          --collect-data pdfminer
+          --hidden-import kepan_ocr --hidden-import xmind_writer --hidden-import pdf2kepan
+          tools/kepan2xmind.py
+      - name: 自测（画一页小科判，用打包好的 exe 转换）
+        shell: pwsh
+        run: |
+          python tools/kepan2xmind/make_test_page.py page1.png
+          $p = Start-Process -FilePath ./dist/kepan2xmind.exe -ArgumentList "page1.png","-o","test.xmind" -Wait -PassThru
+          if (!(Test-Path test.xmind)) { Write-Error "没有生成 xmind"; exit 1 }
+          Get-Content -Encoding utf8 "test-核对.txt"
+          python -c "import zipfile,re; x=zipfile.ZipFile('test.xmind').read('content.xml').decode(); t=re.findall(r'<title>([^<]*)</title>',x); print(t); assert '甲一（总说）分二' in t and '乙二、结尾' in t"
+          if (!(Test-Path test.opml)) { Write-Error "没有生成 opml"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kepan2xmind-windows
+          path: dist/kepan2xmind.exe
