@@ -85,7 +85,8 @@ function buildBook(info,tree,shiyi){const id=info.id;const meta=Object.assign({}
  const syName=syNameOf(shiyi);
  if(prose&&R.c.some(n=>n.ne))R.ne=true;// 有念诵仪轨这一部分时，书的第一层不出「展开」题（「全文分二」不含仪轨）
  const B={id,prose,root:R,title:short,all,seq,seqI,by,maxA:Math.max(1,...seq.map(n=>n.lvl))-1,meta,chaps,chOf,syName,builtin:!!info.builtin,info,tree};
- B.bfs=(()=>{const q=[R],o=[];while(q.length){const n=q.shift();o.push(n);q.push(...n.c)}return o})();
+ // 新学按书的顺序（从头到尾）往下走：先学一个科判怎么分，接着就进它的第一支，一直到颂词，背完再回来学下一支
+ B.ord=(()=>{const o=[];(function w(n){o.push(n);n.c.forEach(w)})(R);return o})();
  const W={id,title:short,long:meta.name||meta.rootTitle||short,full:meta.name||meta.title||short,roles:(meta.roles||[]).map(r=>[r.name,r.role]),compiler:meta.compiler||"",proof:meta.proofreaders||[],
   shiyi:info.shiyiName||(syName?"《"+syName+"》":null),ed:meta.edition||"",date:fmtDate(meta.date),chaps:chaps.map(c=>c.name),real:true,vs:seq.reduce((a,n)=>a+n.v.length,0),builtin:!!info.builtin,errata:tree.corrections||[],notes:tree.notes||[]};
  return {B,W}}
@@ -409,7 +410,7 @@ const vkey=n=>n.vp?"pair":"mask";
 const stepsOf=n=>{if(n._S)return n._S;const S=[];if(!n.x){if(n.p&&n.p.c.length>1&&!n.p.rit&&hasV(n))S.push("loc");if(n.c.length>1&&!n.ne)S.push("exp");if(!n.c.length&&n.v.length)S.push(vkey(n))}return n._S=S};
 const unlocked=n=>!n.p||(n.p.c.length>1?!!itm(n.p,"exp"):unlocked(n.p));
 const nstate=n=>{const S=stepsOf(n),L=S.filter(k=>itm(n,k));return {S,L,gold:L.length===S.length,fade:S.some(k=>{const t=itm(n,k);return t&&t.due<0}),unl:unlocked(n)}};
-const bfsAll=B=>B.bfs;
+const inOrder=B=>B.ord;
 // ---- 复习状态。每个科判的「定位」「展开」、每段颂词的「遮字」各是一张卡，用 FSRS（ts-fsrs）排下次复习
 // SR 存在本机（IndexedDB），见 store.js
 const SR={it:{},hist:{},today:null,daily:null,wk:{id:"",n:0},recent:{},course:{},last:{},lm:{},paceAsked:false,v:1};
@@ -436,11 +437,11 @@ const bkKey=B=>B&&B.id;
 const shortT=B=>B.title;
 function bookVs(B){let t=0,l=0;B.seq.forEach(n=>{if(!n.v.length)return;t+=n.v.length;if(stepsOf(n).includes(vkey(n))&&itm(n,vkey(n)))l+=n.v.length});return [l,t]}
 function chapVs(c){let l=0;c.leaves.forEach(n=>{if(n.v.length&&stepsOf(n).includes(vkey(n))&&itm(n,vkey(n)))l+=n.v.length});return [l,c.vs]}
-function bookFrac(B){let t=0,l=0;bfsAll(B).forEach(n=>{const s=nstate(n);t+=s.S.length;l+=s.L.length});return t?l/t:0}
-function dueList(B){const o=[];bfsAll(B).forEach(n=>stepsOf(n).forEach(k=>{const t=itm(n,k);if(t&&t.due<=0)o.push({n,k,B,isNew:false})}));return o}
+function bookFrac(B){let t=0,l=0;inOrder(B).forEach(n=>{const s=nstate(n);t+=s.S.length;l+=s.L.length});return t?l/t:0}
+function dueList(B){const o=[];inOrder(B).forEach(n=>stepsOf(n).forEach(k=>{const t=itm(n,k);if(t&&t.due<=0)o.push({n,k,B,isNew:false})}));return o}
 // 同一次里选好的上层节点算作「将要学」，它下面的分支也就解锁了，一天学 2 支以上时不会卡在第一层
 function newNodes(B,max){const o=[],pick=new Set();const ul=n=>!n.p||(n.p.c.length>1&&!n.p.ne?(!!itm(n.p,"exp")||pick.has(n.p)):ul(n.p));
- for(const n of bfsAll(B)){if(o.length>=max)break;if(ul(n)&&nstate(n).L.length<stepsOf(n).length&&paceOK(n)){o.push(n);pick.add(n)}}return o}
+ for(const n of inOrder(B)){if(o.length>=max)break;if(ul(n)&&nstate(n).L.length<stepsOf(n).length&&paceOK(n)){o.push(n);pick.add(n)}}return o}
 function newNode(B){return newNodes(B,1)[0]}
 function todayRec(){const k=dkey();if(!SR.today||SR.today.date!==k)SR.today={date:k,n:0,dedi:false,nodes:{}};return SR.today}
 // 今天还能新学几支：每天默认 1 支（设置里 1–5），到期复习超过 20 条时暂停新学
@@ -582,7 +583,7 @@ let COURSEP=false;const DL={};
 const gIdx=n=>{const B=bookOf(n);const i=B.seqI[n.id];return i!=null?i:B.seqI[fl(n).id]};
 const courseLeaf=B=>{B=B||BK;const id=B&&SR.course[B.id];return id&&B.by[id]||null};
 function paceOK(n){if(ST.pace!=="course")return true;const m=courseLeaf(bookOf(n));return !m||gIdx(n)<=gIdx(m)}
-function newNodeAny(B){return bfsAll(B).find(n=>unlocked(n)&&nstate(n).L.length<stepsOf(n).length)}
+function newNodeAny(B){return inOrder(B).find(n=>unlocked(n)&&nstate(n).L.length<stepsOf(n).length)}
 function wkNew(){return SR.wk.id===weekId()?SR.wk.n:0}
 function quotaFull(){return ST.pace==="quota"&&wkNew()>=+ST.qpw}
 function courseLeft(B){const m=courseLeaf(B);if(!m)return 0;let t=0;B.seq.forEach(n=>{if(gIdx(n)<=gIdx(m)&&n.v.length&&!(stepsOf(n).includes("mask")&&itm(n,"mask")))t+=n.v.length});return t}
@@ -679,7 +680,7 @@ function pillHTML(st,id){const d=st.last,tot=st.rev+st.nw;
 const HLAY={stack:"A 按钮在信息下方",inline:"C 灯收进按钮",side:"D 右侧灯签",foot:"E 底栏"};
 // 整本圆满：金底大字「圆满」+ 深色小签；有到期「复习 N ›」，没有到期「再复习 ›」随机抽 5 条
 function bookAllDone(B){const pre=B.id+":";return Object.keys(SR.it).some(k=>k.startsWith(pre))&&!newNodeAny(B)}
-function freeQueue(B){const L=[];bfsAll(B).forEach(n=>stepsOf(n).forEach(k=>{if(itm(n,k))L.push({n,k,B,isNew:false})}));return shuffle(L,L.length*5+new Date().getDate()).slice(0,5)}
+function freeQueue(B){const L=[];inOrder(B).forEach(n=>stepsOf(n).forEach(k=>{if(itm(n,k))L.push({n,k,B,isNew:false})}));return shuffle(L,L.length*5+new Date().getDate()).slice(0,5)}
 function goldSide(st,id){const due=st.rev||0;const lamp=pillLamp(0);
  return `<button class="hside gold hg-seal ${due?"":"gidle"}" ${due?`data-learn="${id}"`:`data-grev="${id}"`} aria-label="${due?"整本圆满，复习 "+due+" 条":"整本圆满，再复习几条"}">${lamp}<b>圆满</b><small class="gchip">${due?"复习 "+due+" ›":"再复习 ›"}</small></button>`}
 // 继续学习：再学一支，不受每天新学数量限制
