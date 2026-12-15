@@ -131,7 +131,7 @@ const CORDS={sreal:"真实捻绳（柔光）",s3d:"立体圆编",snoshade:"圆�
 const RAILT={"rt-color":"彩色字","rt-ink":"深色字 + 浅色带","rt-solid":"实色带 + 反白字"};
 const SEPS=["／","›","→","▸","〉","»","·"];
 const STEMST={u:"下划线",b:"加粗",bu:"加粗 + 下划线",n:"普通"};
-const ST={cord:"sreal",cw:8,rtw:25,rlight:65,rfib:60,rshadow:12,pace:"course",qpw:5,lstate:"auto",cshow:"off",skst:"lamps",skc:"streak",rprog:"off",redit:"both",sklz:48,skbg:"none",sklay:"row",sktf:10,sknf:29,skm:"date",skgap:30,fkP:.9,fkW:.75,railt:"rt-ink",sep:"›",sepb:true,stem:"n",gap:.6,tocf:14,toclh:1,indP:4,indW:8,dockw:42,pal:"thangka",bg:"sys",rline:true,rlo:40,fsh:24,fop:82,fbl:8,pf:14,tcol:"k0",tsty:"solid",tw:33,ttxt:"目录",tarr:"dbl",tani:"none",twist:"helix",tas:"tassel",tn:8,tl:125,tsp:25,twv:7,screen:"home",hcard:"spine",hprog:"beads",hexp:"arrow",hsearch:"box",habout:"menu",hsort:"recent",hlast:"chip",lentry:"book",htab:"shelf",sview:"card",sprog:"num",sfb:"ring",locsty:"tree",expsty:"tree",mk:"box",ring:"lamp",rentry:"fab",lhint:"lamp",lhtxt:"off",mkb:"solid",mko:19,mkr:2,mkg:1,rgold:"glow",rfade:"char",rsz:21,rsw:2,lst:"t7",rglw:5,lp:null,plz:43,fbz:78,hlay:"side",hgap:12,hsidep:"edge",ew:52,efs:13.5,er:10,eal:"mid",eclr:"k0",edt:"off",esub:"two",view:"toc",mnd:"card",mleaf:"line",mln:"curve",mlw:1.5,mlc:"level",mbg:"dots",mfs:15,mgy:7,mgx:32,mfull:false,tgs:"seg",tgc:"k0",tgi:"text",tgw:110,vf:16,ofr:7,ofn:11,ofz:81,ofh:28,ofa:37,ofc:"red",ofs:"off",oft:26,ofg:100,ofw:130,ofy:37,ofd:100,ofi:"fire",ofo:"fan",ofit:1.5,ofsa:45,ofsv:85,ofsl:100,ofbd:10,ofbs:50,ofbt:0.5,oftd:50,ofvx:25,ofvy:55,shym:"sheet",foc:"bg",foca:8,focy:45,shyv:"on",shyf:15,ret:90,npd:1,srem:false,remT:"20:30",tocOpen:false};
+const ST={cord:"sreal",cw:8,rtw:25,rlight:65,rfib:60,rshadow:12,pace:"course",qpw:5,lstate:"auto",cshow:"off",skst:"lamps",skc:"streak",rprog:"off",redit:"both",sklz:48,skbg:"none",sklay:"row",sktf:10,sknf:29,skm:"date",skgap:30,fkP:.9,fkW:.75,railt:"rt-ink",sep:"›",sepb:true,stem:"n",gap:.6,tocf:14,toclh:1,indP:4,indW:8,dockw:42,pal:"thangka",bg:"sys",rline:true,rlo:40,fsh:24,fop:82,fbl:8,pf:14,tcol:"k0",tsty:"solid",tw:33,ttxt:"目录",tarr:"dbl",tani:"none",twist:"helix",tas:"tassel",tn:8,tl:125,tsp:25,twv:7,screen:"home",hcard:"spine",hprog:"beads",hexp:"arrow",hsearch:"box",habout:"menu",hsort:"recent",hlast:"chip",lentry:"book",htab:"shelf",sview:"card",sprog:"num",sfb:"ring",locsty:"tree",expsty:"tree",mk:"box",ring:"lamp",rentry:"fab",lhint:"lamp",lhtxt:"off",mkb:"solid",mko:19,mkr:2,mkg:1,rgold:"glow",rfade:"char",rsz:21,rsw:2,lst:"t7",rglw:5,lp:null,plz:43,fbz:78,hlay:"side",hgap:12,hsidep:"edge",ew:52,efs:13.5,er:10,eal:"mid",eclr:"k0",edt:"off",esub:"two",view:"toc",mnd:"card",mleaf:"line",mln:"curve",mlw:1.5,mlc:"level",mbg:"dots",mfs:15,mgy:7,mgx:32,mfull:false,tgs:"seg",tgc:"k0",tgi:"text",tgw:110,vf:16,ofr:7,ofn:11,ofz:81,ofh:28,ofa:37,ofc:"red",ofs:"off",oft:26,ofg:100,ofw:130,ofy:37,ofd:100,ofi:"fire",ofo:"fan",ofit:1.5,ofsa:45,ofsv:85,ofsl:100,ofbd:10,ofbs:50,ofbt:0.5,oftd:50,ofvx:25,ofvy:55,shym:"sheet",foc:"bg",foca:8,focy:45,shyv:"on",shyf:15,ret:90,npd:1,npv:1,srem:false,remT:"20:30",tocOpen:false};
 const TCOL={pc:"跟随当前层色",k0:"跟随色盘首色",ink:"墨色",zhe:"赭红",jin:"金色"},TSTY={solid:"实色",tint:"浅底",line:"线框"},TTXT={"目录":"目录","科判目录":"科判目录","☰":"☰ 图标"};
 const TARR={none:"无",chev:"⌄ 细折角",tri:"▾ 小三角",arrow:"↓ 箭头",right:"› 向右",dbl:"» 双折角"},TANI={none:"静止",bob:"轻跳",pulse:"呼吸"};
 const SV=d=>`<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -407,7 +407,13 @@ const hasV=n=>n.v.length>0||leavesOf(n).length>0;
 // 有音译的仪轨偈句：要记的是每句音译的意思，只做「对照」，不遮字背；念诵仪轨里的各段（第一观修法、第8段……）不考定位
 const vkey=n=>n.vp?"pair":"mask";
 const stepsOf=n=>{if(n._S)return n._S;const S=[];if(!n.x){if(n.p&&n.p.c.length>1&&!n.p.rit&&hasV(n))S.push("loc");if(n.c.length>1&&!n.ne)S.push("exp");if(!n.c.length&&n.v.length)S.push(vkey(n))}return n._S=S};
-const unlocked=n=>!n.p||(n.p.c.length>1?!!itm(n.p,"exp"):unlocked(n.p));
+// 两条线：科判一层一层学（展开、定位），颂词按原文顺序一段接一段背，互不等待
+// ulK：科判这条线上解锁了没有（上一层的「展开」学过）；颂词不用等科判，随时能背
+const ulK=n=>!n.p||(n.p.c.length>1&&!n.p.ne?!!itm(n.p,"exp"):ulK(n.p));
+const isVs=n=>!n.c.length&&stepsOf(n).includes(vkey(n));
+const unlocked=n=>isVs(n)||ulK(n);
+// 新学时这一科要学的几步：颂词段只背颂（它的定位题等背过、上面科判也学过，再放进复习）
+const newSteps=n=>{const miss=stepsOf(n).filter(k=>!itm(n,k));return ["exp","mask","pair","loc"].filter(k=>miss.includes(k)&&!(k==="loc"&&!n.c.length))};
 const nstate=n=>{const S=stepsOf(n),L=S.filter(k=>itm(n,k));return {S,L,gold:L.length===S.length,fade:S.some(k=>{const t=itm(n,k);return t&&t.due<0}),unl:unlocked(n)}};
 const bfsAll=B=>B.bfs;
 // ---- 复习状态。每个科判的「定位」「展开」、每段颂词的「遮字」各是一张卡，用 FSRS（ts-fsrs）排下次复习
@@ -439,13 +445,22 @@ function chapVs(c){let l=0;c.leaves.forEach(n=>{if(n.v.length&&stepsOf(n).includ
 function bookFrac(B){let t=0,l=0;bfsAll(B).forEach(n=>{const s=nstate(n);t+=s.S.length;l+=s.L.length});return t?l/t:0}
 function dueList(B){const o=[];bfsAll(B).forEach(n=>stepsOf(n).forEach(k=>{const t=itm(n,k);if(t&&t.due<=0)o.push({n,k,B,isNew:false})}));return o}
 // 同一次里选好的上层节点算作「将要学」，它下面的分支也就解锁了，一天学 2 支以上时不会卡在第一层
-function newNodes(B,max){const o=[],pick=new Set();const ul=n=>!n.p||(n.p.c.length>1&&!n.p.ne?(!!itm(n.p,"exp")||pick.has(n.p)):ul(n.p));
- for(const n of bfsAll(B)){if(o.length>=max)break;if(ul(n)&&nstate(n).L.length<stepsOf(n).length&&paceOK(n)){o.push(n);pick.add(n)}}return o}
-function newNode(B){return newNodes(B,1)[0]}
+// 科判线：按层（广度优先）挑还没学完的科判
+function newKp(B,max){const o=[],pick=new Set();const ul=n=>!n.p||(n.p.c.length>1&&!n.p.ne?(!!itm(n.p,"exp")||pick.has(n.p)):ul(n.p));
+ for(const n of bfsAll(B)){if(o.length>=max)break;if(n.c.length&&ul(n)&&newSteps(n).length&&paceOK(n)){o.push(n);pick.add(n)}}return o}
+// 颂词线：按原文顺序挑下一段还没背的
+function newVs(B,max){const o=[];for(const n of B.seq){if(o.length>=max)break;if(!n.x&&isVs(n)&&!itm(n,vkey(n))&&paceOK(n))o.push(n)}return o}
+// 今天的新学：先颂词，再科判
+function newNodes(B,km,vm){return [...newVs(B,vm),...newKp(B,km)]}
+function newToday(B){return newNodes(B,newLeft(B,"k"),newLeft(B,"v"))}
+function newNode(B){return newNodes(B,1,1)[0]}
+// 背过的颂、上面科判也学过了，它的定位题还没做过：放进复习（每次最多 5 题）
+function pendLoc(B,max=5){const o=[];for(const n of B.seq){if(o.length>=max)break;if(!n.x&&isVs(n)&&stepsOf(n).includes("loc")&&itm(n,vkey(n))&&!itm(n,"loc")&&ulK(n))o.push({n,k:"loc",B,isNew:false})}return o}
 function todayRec(){const k=dkey();if(!SR.today||SR.today.date!==k)SR.today={date:k,n:0,dedi:false,nodes:{}};return SR.today}
 // 今天还能新学几支：每天默认 1 支（设置里 1–5），到期复习超过 20 条时暂停新学
-function newLeft(B){const T=todayRec();const done=Object.keys(T.nodes).filter(k=>k.startsWith(B.id+":")).length;return Math.max(0,(+ST.npd||1)-done)}
-function bookCount(B){if(!lmOn(B))return {rev:0,nw:0,tot:0};const rev=dueList(B).length;const nw=rev>20||quotaFull()?0:newNodes(B,newLeft(B)).length;return {rev,nw,tot:rev+nw}}
+// 今天还能新学几支科判（k）/ 新背几段颂词（v）
+function newLeft(B,kind){const T=todayRec();const pre=B.id+":";const done=Object.keys(T.nodes).filter(k=>{if(!k.startsWith(pre))return false;const n=B.by[k.slice(pre.length)];return n&&(kind==="v")===!n.c.length}).length;return Math.max(0,(kind==="v"?+ST.npv||1:+ST.npd||1)-done)}
+function bookCount(B){if(!lmOn(B))return {rev:0,nw:0,tot:0};const rev=dueList(B).length+pendLoc(B).length;const nw=rev>20||quotaFull()?0:newToday(B).length;return {rev,nw,tot:rev+nw}}
 function todayCount(){let rev=0,nw=0;Object.values(BOOKS).forEach(B=>{const c=bookCount(B);rev+=c.rev;nw+=c.nw});return {rev,nw,tot:rev+nw}}
 // 点灯：当天答完 1 题就点亮；当天到期的都做完，灯满亮
 function streakN(){let d=Date.now();if(!(SR.hist[dkey(d)]||{}).n)d-=DAY;let n=0;while((SR.hist[dkey(d)]||{}).n){n++;d-=DAY}return n}
@@ -582,13 +597,13 @@ let COURSEP=false;const DL={};
 const gIdx=n=>{const B=bookOf(n);const i=B.seqI[n.id];return i!=null?i:B.seqI[fl(n).id]};
 const courseLeaf=B=>{B=B||BK;const id=B&&SR.course[B.id];return id&&B.by[id]||null};
 function paceOK(n){if(ST.pace!=="course")return true;const m=courseLeaf(bookOf(n));return !m||gIdx(n)<=gIdx(m)}
-function newNodeAny(B){return bfsAll(B).find(n=>unlocked(n)&&nstate(n).L.length<stepsOf(n).length)}
+function newNodeAny(B){return B.seq.find(n=>!n.x&&isVs(n)&&!itm(n,vkey(n)))||bfsAll(B).find(n=>n.c.length&&ulK(n)&&newSteps(n).length)||B.seq.find(n=>!n.x&&isVs(n)&&stepsOf(n).includes("loc")&&!itm(n,"loc"))}
 function wkNew(){return SR.wk.id===weekId()?SR.wk.n:0}
 function quotaFull(){return ST.pace==="quota"&&wkNew()>=+ST.qpw}
 function courseLeft(B){const m=courseLeaf(B);if(!m)return 0;let t=0;B.seq.forEach(n=>{if(gIdx(n)<=gIdx(m)&&n.v.length&&!(stepsOf(n).includes("mask")&&itm(n,"mask")))t+=n.v.length});return t}
 function paceState(C,B){const pre=B.id+":";if(!Object.keys(SR.it).some(k=>k.startsWith(pre)))return "fresh";if(C.tot)return "go";
  if(!newNodeAny(B))return "done";
- if(ST.pace==="course"&&courseLeaf(B)&&!newNodes(B,1).length)return "caught";if(quotaFull())return "quota";return "rest"}
+ if(ST.pace==="course"&&courseLeaf(B)&&!newNodes(B,1,1).length)return "caught";if(quotaFull())return "quota";return "rest"}
 const LSTATE={auto:"按实际进度",fresh:"刚开始（还没学过）",go:"有复习 / 新学",caught:"已跟上课程",quota:"本周定量用完",rest:"今日已完成",done:"整本圆满"};
 function idleSide(state,id){const lamp=pillLamp(state==="done"?0:0);const B=id&&BOOKS[id];
  // 当天都做完后：按钮大小不变，小字换成红底小签「再学 ›」，点了再学下一支
@@ -683,7 +698,7 @@ function freeQueue(B){const L=[];bfsAll(B).forEach(n=>stepsOf(n).forEach(k=>{if(
 function goldSide(st,id){const due=st.rev||0;const lamp=pillLamp(0);
  return `<button class="hside gold hg-seal ${due?"":"gidle"}" ${due?`data-learn="${id}"`:`data-grev="${id}"`} aria-label="${due?"整本圆满，复习 "+due+" 条":"整本圆满，再复习几条"}">${lamp}<b>圆满</b><small class="gchip">${due?"复习 "+due+" ›":"再复习 ›"}</small></button>`}
 // 继续学习：再学一支，不受每天新学数量限制
-function extraQueue(B){const bs=B?[B,...Object.values(BOOKS).filter(x=>x!==B)]:Object.values(BOOKS);for(const X of (B?[B]:bs)){const n=newNode(X)||newNodeAny(X);if(n){const miss=stepsOf(n).filter(k=>!itm(n,k));return ["exp","mask","pair","loc"].filter(k=>miss.includes(k)).map(k=>({n,k,B:X,isNew:true}))}}return []}
+function extraQueue(B){const bs=B?[B,...Object.values(BOOKS).filter(x=>x!==B)]:Object.values(BOOKS);for(const X of (B?[B]:bs)){const L=newNodes(X,1,1);if(L.length)return L.flatMap(n=>newSteps(n).map(k=>({n,k,B:X,isNew:true})));const a=newNodeAny(X);if(a)return stepsOf(a).filter(k=>!itm(a,k)).map(k=>({n:a,k,B:X,isNew:true}))}return []}
 function startExtra(q,o){if(!q.length)return;SS={B:q[0].B,q,i:0,res:[],daily:false,from:"home",extra:true,...(o||{})};SS.t=initTask(q[0]);ST.screen="study";ST.tocOpen=false;MENU=null;render();bindPanel()}
 function sideHTML(st,id){const d=st.last,tot=st.rev+st.nw;
  if(id&&BOOKS[id]&&bookAllDone(BOOKS[id]))return goldSide(st,id);
@@ -697,8 +712,8 @@ let SS=null;
 // 先排复习（打乱，就是第 5 步「混」），再排新学
 // 复习按书里的先后排（从前往后背），同一处先展开、再背颂、对照、定位
 const KORD={exp:0,mask:1,pair:2,loc:3};
-function buildQueue(B){const rev=dueList(B);const q=rev.map((x,i)=>({x,i,g:gIdx(x.n)??1e9})).sort((a,b)=>a.g-b.g||KORD[a.x.k]-KORD[b.x.k]||a.i-b.i).map(o=>o.x);
- if(rev.length<=20&&!quotaFull())newNodes(B,newLeft(B)).forEach(n=>{const miss=stepsOf(n).filter(k=>!itm(n,k));["exp","mask","pair","loc"].filter(k=>miss.includes(k)).forEach(k=>q.push({n,k,B,isNew:true}))});
+function buildQueue(B){const rev=dueList(B).concat(pendLoc(B));const q=rev.map((x,i)=>({x,i,g:gIdx(x.n)??1e9})).sort((a,b)=>a.g-b.g||KORD[a.x.k]-KORD[b.x.k]||a.i-b.i).map(o=>o.x);
+ if(rev.length<=20&&!quotaFull())newToday(B).forEach(n=>newSteps(n).forEach(k=>q.push({n,k,B,isNew:true})));
  return q}
 // 每日一颂：只从自己学过的颂里出，一天一题
 function pickDaily(){const L=[];Object.values(BOOKS).forEach(B=>B.seq.forEach(n=>{if(n.v.length&&!n.x&&itm(n,"loc"))L.push({n,B})}));if(!L.length)return null;const d=new Date();const x=L[(d.getFullYear()*372+d.getMonth()*31+d.getDate())*7%L.length];return {n:x.n,B:x.B,k:"loc",isNew:false,daily:true}}
@@ -1156,7 +1171,8 @@ function renderSettings(){const dk=isDarkNow();
   <div class="sh">复习</div>
   <div class="sc"><div class="sr col"><b>目标记住率</b><div class="srng"><small style="font-size:12px">少复习</small><input type="range" id="s-ret" min="80" max="95" step="1" value="${ST.ret}"><small style="font-size:12px">记得牢</small><output>${ST.ret}%</output></div><div class="sdemo" style="font-family:var(--sans);font-size:12.5px;line-height:1.7;color:var(--muted)" id="s-retd">${retNote(ST.ret)}</div></div></div>
   <div class="sh">提醒</div>
-  <div class="sc"><div class="sr"><b>每天新学</b><span class="sv" style="flex:1">到期复习超过 20 条时暂停新学</span><span class="stp"><button data-npd="-1" aria-label="少一支">−</button><b>${ST.npd}</b><button data-npd="1" aria-label="多一支">＋</button></span><span class="sv">支</span></div></div>
+  <div class="sc"><div class="sr"><b>每天新背颂词</b><span class="sv" style="flex:1">按原文顺序往下背</span><span class="stp"><button data-npv="-1" aria-label="少一段">−</button><b>${ST.npv}</b><button data-npv="1" aria-label="多一段">＋</button></span><span class="sv">段</span></div>
+   <div class="sr"><b>每天新学科判</b><span class="sv" style="flex:1">一层一层学；到期复习超过 20 条时暂停新学</span><span class="stp"><button data-npd="-1" aria-label="少一支">−</button><b>${ST.npd}</b><button data-npd="1" aria-label="多一支">＋</button></span><span class="sv">支</span></div></div>
   <div class="sh">提醒</div>
   <div class="sc"><div class="sr"><b>每日提醒</b><span class="sv" style="flex:1">${ST.srem?"每天 "+esc(ST.remT):""}</span><button class="stog" data-rem aria-pressed="${!!ST.srem}" aria-label="每日提醒" ${RM.busy?"disabled":""}></button></div>
    <div class="sr"><b>提醒时间</b><span style="flex:1"></span><input type="time" class="imin stime" data-remt value="${esc(ST.remT)}" aria-label="提醒时间"></div>
@@ -1178,6 +1194,7 @@ function renderSettings(){const dk=isDarkNow();
  dev.querySelectorAll("[data-sfoc]").forEach(b=>b.onclick=()=>{ST.foc=b.dataset.sfoc;re()});
  [["#s-foca","foca",""],["#s-focy","focy","%"]].forEach(([q,k,u])=>{const i=dev.querySelector(q);if(!i)return;i.oninput=()=>{i.parentNode.querySelector("output").textContent=i.value+u;ST[k]=+i.value;applyColors()};i.onchange=()=>{ST[k]=+i.value;save()}});
  dev.querySelectorAll("[data-npd]").forEach(b=>b.onclick=()=>{ST.npd=Math.max(1,Math.min(5,+ST.npd+ +b.dataset.npd));re()});
+ dev.querySelectorAll("[data-npv]").forEach(b=>b.onclick=()=>{ST.npv=Math.max(1,Math.min(5,+ST.npv+ +b.dataset.npv));re()});
  {const b=dev.querySelector("[data-rem]");if(b)b.onclick=async()=>{await remToggle(!ST.srem);if(ST.screen==="settings")re()}}
  {const t=dev.querySelector("[data-remt]");if(t)t.onchange=async()=>{if(!/^\d\d:\d\d$/.test(t.value))return;ST.remT=t.value;save();await remSync();if(ST.screen==="settings")re()}}
  {const b=dev.querySelector("[data-ics]");if(b)b.onclick=()=>{downloadFile("每日背诵提醒.ics",icsText(ST.remT),"text/calendar");toastNow("打开下载的文件，加到日历里")}}
@@ -1331,7 +1348,7 @@ function bindSplit(app,sp){if(!sp)return;const body=sp.parentElement;
  sp.addEventListener("keydown",e=>{const d={ArrowLeft:2,ArrowRight:-2}[e.key];if(d){e.preventDefault();set(ST.dockw+d,true)}else if(e.key==="Enter"||e.key===" "){e.preventDefault();set(DOCKW0,true)}});
  set(ST.dockw)}
 
-const STKEEP=["foc","foca","focy","bo","bg","pal","vf","shyf","shyv","shym","ret","srem","remT","npd","pace","qpw","view","dockw"];
+const STKEEP=["foc","foca","focy","bo","bg","pal","vf","shyf","shyv","shym","ret","srem","remT","npd","npv","pace","qpw","view","dockw"];
 function stSaved(){const o={};STKEEP.forEach(k=>o[k]=ST[k]);return o}
 function stLoad(o){STKEEP.forEach(k=>{if(o[k]!==undefined)ST[k]=o[k]})}
 let saveT=0,LOADED=false;
